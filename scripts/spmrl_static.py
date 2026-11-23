@@ -1,13 +1,15 @@
-"""Train canonical TD/BU on full SPMRL with the archived SPMRL representation protocol."""
+"""Train canonical TD/BU on full SPMRL with pretrained representations."""
 import argparse
 from contextlib import ExitStack
 import fcntl
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 from unittest.mock import patch
+
+from representations import DEFAULT_PROFILES, load_profile, resource_arguments, resource_files
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'vendor/stanza'))
@@ -27,7 +29,7 @@ def save_json(file, value):
     temporary.replace(file)
 
 
-def commands(args):
+def commands(args, profile, files):
     code = CODES[args.language]
     shared = args.shared
     default = ['--lang', code, '--shorthand', f'{code}_spmrl', '--seed', '1111', '--device', args.device]
@@ -38,12 +40,17 @@ def commands(args):
                      '--eval_interval', str(min(100, args.pos_steps))]
     common = default + ['--save_dir', str(args.output / 'models'), '--save_name', 'best.pt',
                         '--transition_scheme', CONFIG['systems'][args.system], '--retag_method', 'xpos',
-                        '--wordvec_pretrain_file', str(shared / 'parser-vectors.pt'),
-                        '--oracle_level', '0', '--oracle_frequency', '0', '--oracle_forced_errors', '0']
+                        '--oracle_level', '0', '--oracle_frequency', '0', '--oracle_forced_errors', '0',
+                        *resource_arguments(files)]
+    training = CONFIG['training']
     train = common + ['--mode', 'train', '--train_file', str(args.data / 'train.mrg'),
                       '--eval_file', str(args.data / 'dev.mrg'), '--epochs', str(args.epochs),
                       '--epoch_size', '0', '--no_multistage', '--no_train_remove_duplicates',
-                      '--no_check_valid_states', '--checkpoint_save_name', str(args.output / 'models/checkpoint.pt')]
+                      '--no_check_valid_states', '--checkpoint_save_name', str(args.output / 'models/checkpoint.pt'),
+                      '--bert_model', profile['bert_model'], '--bert_hidden_layers', str(training['bert_hidden_layers']),
+                      '--no_bert_finetune', '--optim', training['optimizer'],
+                      '--learning_rate', str(training['learning_rate']),
+                      '--hidden_size', str(training['hidden_size']), '--train_batch_size', str(training['batch_size'])]
     predictions = {split: common + ['--mode', 'predict', '--load_name', str(args.output / 'models/best.pt'),
                                   '--eval_file', str(args.data / f'{split}.mrg'),
                                   '--predict_dir', str(args.output / 'predictions'), '--predict_file', split,
@@ -63,7 +70,6 @@ def local_tagger(args):
 
 def prepare_pos(args, signature, pos_command):
     from stanza.models import tagger
-    from stanza.models.common.pretrain import Pretrain
     from stanza.models.constituency import tree_reader
     from stanza.models.pos import scorer
     from score import pos_score
@@ -80,8 +86,8 @@ def prepare_pos(args, signature, pos_command):
         if marker.exists():
             if json.loads(marker.read_text()) != expected:
                 raise ValueError('Shared POS settings or data changed. Choose a new output root.')
-            if not (args.shared / 'pos.pt').is_file() or not (args.shared / 'parser-vectors.pt').is_file():
-                raise FileNotFoundError('Shared POS checkpoint or vectors are missing')
+            if not (args.shared / 'pos.pt').is_file():
+                raise FileNotFoundError('Shared POS checkpoint is missing')
             return
         if (args.shared / 'pos.pt').exists():
             raise ValueError('Shared POS training was interrupted. Inspect its directory before retrying.')
@@ -97,10 +103,6 @@ def prepare_pos(args, signature, pos_command):
                     file.write('\n')
         with patch.object(scorer, 'score', pos_score):
             tagger.main(pos_command)
-        with TemporaryDirectory() as directory:
-            text = Path(directory) / 'neutral.vec'
-            text.write_text('1 1\nunused 0.0\n')
-            Pretrain(str(args.shared / 'parser-vectors.pt'), str(text)).load()
         save_json(marker, expected)
 
 
@@ -112,7 +114,10 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--shared', type=Path, required=True)
     parser.add_argument('--device', default='cuda:0')
-    parser.add_argument('--epochs', type=int, default=CONFIG['spmrl']['epochs'])
+    parser.add_argument('--epochs', type=int, default=CONFIG['training']['epochs'])
+    parser.add_argument('--resources-dir', type=Path,
+                        default=Path(os.environ.get('STANZA_RESOURCES_DIR', Path.home() / 'stanza_resources')))
+    parser.add_argument('--representations', type=Path, default=DEFAULT_PROFILES)
     parser.add_argument('--pos-steps', type=int, default=CONFIG['spmrl']['pos_steps'])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--resume', action='store_true')
@@ -121,22 +126,31 @@ def main():
     args = parser.parse_args()
     if args.epochs < 1 or args.pos_steps < 1:
         parser.error('Epochs and POS steps must be positive')
-    for name in ('data', 'output', 'shared'):
+    for name in ('data', 'output', 'shared', 'resources_dir', 'representations'):
         setattr(args, name, getattr(args, name).expanduser().resolve())
+    profile = load_profile(args.representations, args.language)
+    if profile['lang'] != CODES[args.language]:
+        raise ValueError('Representation profile language differs from the selected treebank')
+    files = resource_files(profile, args.resources_dir)
     signature = {split: digest(args.data / f'{split}.mrg') for split in ('train', 'dev', 'test')}
     source = {str(file.relative_to(ROOT)): digest(file) for file in
-              [Path(__file__), ROOT / 'configs/experiment.json',
+              [Path(__file__), ROOT / 'scripts/representations.py', ROOT / 'configs/experiment.json',
                *sorted((ROOT / 'vendor/stanza/stanza').rglob('*.py')),
                *sorted((ROOT / 'support/spmrl').glob('*.py')),
                *sorted((ROOT / 'support/spmrl/evaluation').glob('*.py'))]}
     settings = dict(system=args.system, language=args.language, seed=1111, epochs=args.epochs,
                     pos_steps=args.pos_steps, scheme=CONFIG['systems'][args.system],
-                    protocol='canonical-full-spmrl', source=source, data=signature)
-    pos_command, train_command, predictions = commands(args)
+                    protocol='canonical-pretrained-full-spmrl', source=source, data=signature,
+                    representations=profile, representation_config_sha256=digest(args.representations),
+                    epoch_size=0, training=CONFIG['training'])
+    pos_command, train_command, predictions = commands(args, profile, files)
     if args.dry_run:
         print(json.dumps(dict(settings=settings, pos=pos_command, train=train_command,
                               predictions=predictions), indent=2))
         return
+    files = resource_files(profile, args.resources_dir, download=True)
+    settings['resource_sha256'] = {name: digest(file) for name, file in files.items()}
+    pos_command, train_command, predictions = commands(args, profile, files)
     manifest = args.output / 'run.json'
     if manifest.exists():
         previous = json.loads(manifest.read_text())

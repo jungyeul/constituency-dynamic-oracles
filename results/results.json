@@ -1,87 +1,87 @@
 {
   "seed": 1111,
   "standard_deviation": null,
-  "note": "Single-seed scores. Prior supplied-POS SPMRL BU scores are separate from canonical BU.",
+  "note": "Single-seed scores. Prior Penn schedules and supplied-POS SPMRL baselines are separate from current ten-pass pretrained runs.",
   "records": [
     {
       "dataset": "ctb",
       "system": "td",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "evalb",
       "f1_percent": 89.87531172069825,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "ctb",
       "system": "td",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "jp_evalb",
       "f1_percent": 89.87531172069825,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "ptb",
       "system": "td",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "evalb",
       "f1_percent": 94.90979381443299,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "ptb",
       "system": "td",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "jp_evalb",
       "f1_percent": 94.375,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "ctb",
       "system": "bu",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "evalb",
       "f1_percent": 90.6187624750499,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "ctb",
       "system": "bu",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "jp_evalb",
       "f1_percent": 90.6187624750499,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "ptb",
       "system": "bu",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "evalb",
       "f1_percent": 94.90153125872475,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "ptb",
       "system": "bu",
       "oracle": "static",
       "seed": 1111,
-      "protocol": "canonical-penn",
+      "protocol": "prior-penn-200x5000",
       "scorer": "jp_evalb",
       "f1_percent": 94.34100036509675,
-      "status": "complete"
+      "status": "historical-baseline"
     },
     {
       "dataset": "basque",
@@ -250,7 +250,7 @@
       "system": "td",
       "oracle": "static",
       "seed": 1111,
-      "status": "complete"
+      "status": "pending"
     },
     {
       "dataset": "ptb",
@@ -278,7 +278,7 @@
       "system": "bu",
       "oracle": "static",
       "seed": 1111,
-      "status": "complete"
+      "status": "pending"
     },
     {
       "dataset": "ptb",
@@ -306,7 +306,7 @@
       "system": "td",
       "oracle": "static",
       "seed": 1111,
-      "status": "complete"
+      "status": "pending"
     },
     {
       "dataset": "ctb",
@@ -334,7 +334,7 @@
       "system": "bu",
       "oracle": "static",
       "seed": 1111,
-      "status": "complete"
+      "status": "pending"
     },
     {
       "dataset": "ctb",

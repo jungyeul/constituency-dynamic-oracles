@@ -27,12 +27,6 @@
       "ptb",
       "ctb"
     ],
-    "epochs": 200,
-    "epoch_size": 5000,
-    "batch_size": 16,
-    "hidden_size": 256,
-    "optimizer": "adamw",
-    "learning_rate": 0.001,
     "checkpoint_metric": "CoreNLP labeled F1"
   },
   "spmrl": {
@@ -47,14 +41,12 @@
       "swedish"
     ],
     "training_split": "largest available",
-    "epochs": 10,
-    "epoch_size": 0,
     "pos_steps": 5000,
     "checkpoint_metric": "JP-EVALB labeled F1",
     "input": "gold sentence/token boundaries; local predicted POS",
-    "pretrained_representations": false
+    "pretrained_representations": true
   },
-  "note": "Penn and SPMRL retain different corpus-specific representation and optimization protocols. Hold each protocol fixed across TD/BU and oracle conditions within its corpus.",
+  "note": "All new parser runs use ten full-data passes and bare-word SHIFT. Penn and SPMRL retain their corpus-specific POS taggers and development checkpoint scorers. Archived static scores use prior protocols.",
   "input_condition": {
     "sentence_boundaries": "supplied",
     "tokens": "supplied",
@@ -70,5 +62,21 @@
     ],
     "jp_evalb": "bundled jp-shared-v2 multiset matcher",
     "evalb_parameters": "support/spmrl/evaluation/COLLINS.prm"
+  },
+  "training": {
+    "epochs": 10,
+    "epoch_size": 0,
+    "batch_size": 16,
+    "hidden_size": 256,
+    "optimizer": "adamw",
+    "learning_rate": 0.001,
+    "bert_hidden_layers": 4,
+    "finetune_bert": false
+  },
+  "representations": {
+    "profiles": "configs/representations.json",
+    "bert": "pretrained for all languages",
+    "character_lm": "pretrained forward/backward where supplied by Stanza",
+    "policy": "Same representations within each language across systems and oracles"
   }
 }

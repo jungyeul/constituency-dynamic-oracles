@@ -7,6 +7,8 @@ import shlex
 import subprocess
 import sys
 
+from scripts.representations import DEFAULT_PROFILES, load_profile
+
 ROOT = Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / 'configs/experiment.json').read_text())
 LANGUAGES = tuple(CONFIG['spmrl']['languages'])
@@ -24,6 +26,7 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'outputs')
     parser.add_argument('--scorers', type=Path, default=ROOT / 'scorers')
     parser.add_argument('--resources-dir', type=Path)
+    parser.add_argument('--representations', type=Path, default=DEFAULT_PROFILES)
     core = parser.add_mutually_exclusive_group()
     core.add_argument('--corenlp-home', type=Path)
     core.add_argument('--install-corenlp', action='store_true')
@@ -42,6 +45,7 @@ def main():
     data = args.data.expanduser().resolve()
     output = args.output.expanduser().resolve()
     scorers = args.scorers.expanduser().resolve()
+    representations = args.representations.expanduser().resolve()
     if not args.dry_run and not (scorers / 'EVALB/evalb').is_file():
         parser.error('Build the pinned EVALB binary under scorers/EVALB, as described in README.md')
     for dataset in datasets:
@@ -61,9 +65,15 @@ def main():
                                       name=oracle['name'], status=oracle['status'], output=str(target))))
                 continue
             if dataset in ('ptb', 'ctb'):
+                profile = load_profile(representations, dataset)
+                training = CONFIG['training']
                 directory, prefix = ('PTB_3', 'en_ptb') if dataset == 'ptb' else ('CTB_5.1', 'zh_ctb')
                 command = [sys.executable, str(ROOT / f'vendor/stanza/scripts/run_canonical_{system}_{dataset}.py'),
-                           '--seed', '1111', '--output-dir', str(target), '--device', args.device]
+                           '--seed', '1111', '--output-dir', str(target), '--device', args.device,
+                           '--epochs', str(training['epochs']), '--epoch-size', str(training['epoch_size']),
+                           '--batch-size', str(training['batch_size']), '--hidden-size', str(training['hidden_size']),
+                           '--learning-rate', str(training['learning_rate']), '--bert-model', profile['bert_model'],
+                           '--bert-hidden-layers', str(training['bert_hidden_layers'])]
                 for split in ('train', 'dev', 'test'):
                     command += ['--' + split, str(data / 'penn' / directory / f'{prefix}_{split}.mrg')]
                 for name in ('resources_dir', 'corenlp_home'):
@@ -72,11 +82,20 @@ def main():
                         command += ['--' + name.replace('_', '-'), str(value.expanduser().resolve())]
                 if args.install_corenlp:
                     command.append('--install-corenlp')
+                for option in ('pretrain_file', 'charlm_forward_file', 'charlm_backward_file'):
+                    if profile.get(option):
+                        flag = {'pretrain_file': '--pretrain', 'charlm_forward_file': '--charlm-forward',
+                                'charlm_backward_file': '--charlm-backward'}[option]
+                        command += [flag, str(Path(profile[option]).expanduser().resolve())]
+                if not profile.get('charlm') and not profile.get('charlm_forward_file'):
+                    command += ['--charlm', 'none']
             else:
                 command = [sys.executable, str(ROOT / 'scripts/spmrl_static.py'), '--system', system,
                            '--language', dataset, '--data', str(data / 'spmrl' / dataset),
                            '--output', str(target), '--shared', str(output / 'preprocessing' / dataset / 'seed_1111'),
-                           '--device', args.device]
+                           '--device', args.device, '--representations', str(representations)]
+                if args.resources_dir is not None:
+                    command += ['--resources-dir', str(args.resources_dir.expanduser().resolve())]
             for name in ('resume', 'evaluate_only', 'dry_run'):
                 if getattr(args, name):
                     command.append('--' + name.replace('_', '-'))
@@ -107,7 +126,8 @@ def main():
                 raise subprocess.CalledProcessError(status, command)
             subprocess.run(scoring, cwd=ROOT, env=env, check=True)
     if not args.dry_run:
-        subprocess.run([sys.executable, str(ROOT / 'scripts/aggregate_results.py'), '--runs', str(output)],
+        subprocess.run([sys.executable, str(ROOT / 'scripts/aggregate_results.py'), '--runs', str(output),
+                        '--representations', str(representations)],
                        cwd=ROOT, env=env, check=True)
 
 

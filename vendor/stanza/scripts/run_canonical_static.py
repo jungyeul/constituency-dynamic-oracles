@@ -74,14 +74,14 @@ def build_parser(language='en', system='td'):
     p.add_argument('--retag-model', type=Path, help='Optional local POS model')
     p.add_argument('--gold-pos', action='store_true', help='Use treebank POS tags for all splits; label results as gold-POS')
     p.add_argument('--attention', choices=['none', 'partitioned', 'labeled'], default='none')
-    p.add_argument('--epochs', type=int, default=200, help='Stanza iterations; each samples epoch-size trees')
-    p.add_argument('--epoch-size', type=int, default=5000, help='0 = entire training split per iteration')
+    p.add_argument('--epochs', type=int, default=10, help='Parser passes; epoch-size 0 uses the full retained training split')
+    p.add_argument('--epoch-size', type=int, default=0, help='0 = entire training split per iteration')
     p.add_argument('--batch-size', type=int, default=16)
     p.add_argument('--eval-batch-size', type=int, default=32)
     p.add_argument('--hidden-size', type=int, default=256)
     p.add_argument('--learning-rate', type=float, default=0.001)
-    p.add_argument('--seed', type=int, choices=STANDARD_SEEDS, default=None,
-                   help='Run one standard seed only; default runs 1111, 2222, and 3333 sequentially')
+    p.add_argument('--seed', type=int, choices=STANDARD_SEEDS, default=1111,
+                   help='Run one standard seed; this paper defaults to 1111')
     p.add_argument('--device', default='auto', help='auto, cpu, cuda, cuda:0, or another PyTorch device')
     p.add_argument('--corenlp-home', type=Path, help='CoreNLP installation; also accepts CORENLP_HOME environment variable')
     p.add_argument('--install-corenlp', action='store_true', help='Download CoreNLP into output-dir/corenlp when needed (Java required)')

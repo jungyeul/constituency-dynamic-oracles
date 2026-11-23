@@ -13,7 +13,7 @@ The dynamic-oracle identifiers reserve the experiment conditions. Their algorith
 
 ## Results
 
-The [Penn table](results/penn-table.md) contains the four archived canonical static runs with seed 1111. The [SPMRL table](results/spmrl-table.md) records the eight existing full-regime supplied-POS BU baselines and leaves the new canonical TD/BU results pending. Both tables have accompanying LaTeX files for copying into the manuscript. All scores are single-seed values.
+The [Penn table](results/penn-table.md) and [SPMRL table](results/spmrl-table.md) separate current ten-pass canonical experiments from earlier baselines. The earlier Penn runs used 200 iterations of 5,000 trees. The earlier SPMRL BU parser shifted completed POS preterminals and learned its lexical representations locally. Current canonical TD/BU results are pending for every corpus. Both tables have accompanying LaTeX files for copying into the manuscript. All scores are single-seed values.
 
 Every new run receives sentence and token boundaries and predicts POS tags and constituency trees. The archived SPMRL results use these boundaries with predicted POS tags. They are kept as a prior baseline because their BU parser shifts a complete POS preterminal. The new canonical SPMRL systems use the same bare-word actions as Penn. SHIFT pushes a word. TD opens a label and then closes its children, and BU uses REDUCE(label, arity). Both parsers explicitly construct POS nodes and have a FINISH action. The local POS tagger supplies a separate stream of input features. The two [notebooks](notebooks) demonstrate these canonical algorithms.
 
@@ -35,7 +35,7 @@ python -m pip install -r requirements.txt
 
 Before launching training, build EVALB using the commands in the test-scoring section. Each parser run then evaluates both test metrics automatically and the launcher updates the tables after the requested batch finishes. Use `--scorers /path/to/scorers` for an existing installation.
 
-`vendor/stanza` contains the Stanza 1.14.0 implementation with our canonical TD and BU integration and the original Stanza license. The Penn runner preserves its recorded defaults. SPMRL uses the bundled Python JP evaluation adapter from the earlier SPMRL pipeline.
+`vendor/stanza` contains the Stanza 1.14.0 implementation with our canonical TD and BU integration and the original Stanza license. The current launchers use ten full-data passes. SPMRL uses the bundled Python JP evaluation adapter from the earlier SPMRL pipeline.
 
 ## Data
 
@@ -82,11 +82,28 @@ outputs/static/<td-or-bu>/<dataset>/seed_1111/
 outputs/preprocessing/<spmrl-language>/seed_1111/
 ```
 
-Each parser run records configuration, source and data hashes, model paths, exported trees, and scores. SPMRL TD and BU share one seed-specific POS tagger per language, trained on the full retained training split with 5,000 updates. Its vocabulary and selected checkpoint use only training and development data. Each parser trains for ten full-data passes, uses the training-only action inventory, and selects its checkpoint by development JP-EVALB F1. Its lexical representations are trained locally, with a frozen zero vector satisfying the Stanza embedding interface. These settings preserve the earlier SPMRL representation protocol while changing the parser actions to the canonical versions. The separate test-scoring step evaluates both EVALB and JP-EVALB.
+Each parser run records configuration, source and data hashes, model paths, exported trees, and scores. All new parser runs use ten full-data passes (`--epochs 10 --epoch_size 0`), hidden size 256, batch size 16, AdamW with learning rate 0.001, frozen pretrained BERT features from four layers, and pretrained word vectors. Character LMs are added where Stanza provides them. The shared settings are in [configs/experiment.json](configs/experiment.json).
 
-Penn retains 200 iterations of 5,000 training trees, hidden size 256, AdamW, frozen language-specific BERT features, character language models, and the archived POS retagging protocol. Each seed's model is selected by development CoreNLP F1. Its archived canonical TD PTB run resumed after interruptions, so reproducing its exact trajectory also requires those checkpoints and the resume schedule.
+The fixed language profiles are in [configs/representations.json](configs/representations.json). Penn uses `google-bert/bert-large-cased` for English and `google-bert/bert-base-chinese` for Chinese. SPMRL uses `google-bert/bert-base-multilingual-cased` for all eight languages. The same profile is used for TD, BU, and all oracle conditions within a corpus.
 
-Penn and SPMRL have different corpus-specific representation and training protocols. Oracle comparisons must keep the applicable corpus protocol fixed. The planned R1/R2/R3 conditions are documented in [oracles/README.md](oracles/README.md) and [configs/experiment.json](configs/experiment.json).
+| Corpus or language | Character LM package |
+| --- | --- |
+| PTB | `1billion` |
+| CTB | `gigaword` |
+| Basque | Unavailable |
+| French | `newswiki` |
+| German | `newswiki` |
+| Hebrew | `oscar` |
+| Hungarian | Unavailable |
+| Korean | Unavailable |
+| Polish | `oscar` |
+| Swedish | `conll17` |
+
+Stanza's [1.14.0 model catalogue](https://raw.githubusercontent.com/stanfordnlp/stanza-resources/main/resources_1.14.0.json) provides no forward/backward character LMs for Basque, Hungarian, or Korean. Their profiles use BERT and pretrained word vectors. Available character and word-vector resources are downloaded on demand. Use `--resources-dir /path/to/stanza_resources` to select the cache. The representation JSON also accepts `pretrain_file`, `charlm_forward_file`, and `charlm_backward_file` for existing local files. Supply both character directions together. Use `--representations /path/to/profiles.json` to select another profile file.
+
+SPMRL TD and BU share one seed-specific POS tagger per language, trained on the full retained training split with 5,000 updates. Its vocabulary and selected checkpoint use only training and development data. SPMRL parser checkpoints are selected by development JP-EVALB F1. Penn retains its pretrained POS retagging protocol and selects parser checkpoints by development CoreNLP F1. These POS-tagging and development-scoring choices are fixed across oracle conditions within each corpus. Both test scorers run for every corpus.
+
+The earlier Penn checkpoints and earlier supplied-POS SPMRL checkpoints belong to prior protocols. Fresh static baselines are needed under the current configuration. The planned R1/R2/R3 conditions are documented in [oracles/README.md](oracles/README.md).
 
 ```bash
 python run.py --oracle R1 --dry-run

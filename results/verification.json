@@ -16,11 +16,22 @@
     "JP-EVALB"
   ],
   "cpu_smoke_tests": {
-    "td": "one-epoch train/dev/test, raw predicted POS retention, both test scorers passed",
-    "bu": "one-epoch train/dev/test, raw predicted POS retention, both test scorers and checkpoint re-evaluation passed"
+    "feature_fixtures": "Small saved BERT, word-vector, and character models with synthetic tree inputs. One parser epoch and one POS update.",
+    "basque_td": "passed BERT/vector loading, training, decoding, predicted POS export, EVALB, JP-EVALB",
+    "basque_bu": "passed BERT/vector loading, training, decoding, predicted POS export, EVALB, JP-EVALB",
+    "french_td": "passed BERT/vector/forward-backward character LM loading, training, decoding, predicted POS export, EVALB, JP-EVALB",
+    "french_bu": "passed BERT/vector/forward-backward character LM loading, training, decoding, predicted POS export, EVALB, JP-EVALB"
   },
-  "scope": "Smoke tests use synthetic trees with one POS update and one parser epoch. Full model training remains to be run.",
+  "scope": "Model smoke checks use synthetic feature fixtures. Current full-corpus static and dynamic experiments remain pending. Archived results are labeled as prior protocols.",
   "jp_evalb": "Updated multiset matcher from raw-text-to-constituencies",
   "historical_spmrl_jp_scores": "All eight agree with the archived full-precision scores",
-  "historical_penn_jp_scores": "Rescored because the previous matcher collapsed repeated matching brackets"
+  "historical_penn_jp_scores": "Rescored because the previous matcher collapsed repeated matching brackets",
+  "production_configuration": {
+    "epochs": 10,
+    "epoch_size": 0,
+    "seed": 1111,
+    "shift": "bare word",
+    "bert": "pretrained for all languages",
+    "charlm": "pretrained where available from Stanza"
+  }
 }

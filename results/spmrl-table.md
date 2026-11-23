@@ -1,4 +1,4 @@
-SPMRL test F1 with seed 1111, the largest available training splits, and supplied sentence/token boundaries. JP-EVALB uses multiset bracket matching. The prior BU parser shifts predicted POS preterminals. Dashes indicate pending runs or scores. Hebrew and Swedish reuse their largest available splits.
+SPMRL test F1 with seed 1111, the largest available training splits, and supplied sentence/token boundaries. Current canonical runs use ten full-data passes, pretrained BERT, and character LMs where available. The prior BU parser shifts predicted POS preterminals and learns its lexical representations locally. Dashes indicate pending runs or scores. JP-EVALB uses multiset bracket matching. Hebrew and Swedish reuse their largest available splits.
 
 | Language | Train trees | TD EVALB | TD JP-EVALB | BU EVALB | BU JP-EVALB | Prior BU EVALB | Prior BU JP-EVALB |
 | --- | --- | --- | --- | --- | --- | --- | --- |
