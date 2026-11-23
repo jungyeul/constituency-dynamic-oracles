@@ -1,0 +1,26 @@
+{
+  "seed": 1111,
+  "included_mrg_files": 30,
+  "included_trees": 198832,
+  "static_reconstruction_configurations": 60,
+  "verified_tree_system_pairs": 397664,
+  "static_launch_dry_runs": 20,
+  "planned_dynamic_launch_dry_runs": {
+    "R1": 20,
+    "R2": 20,
+    "R3": 20
+  },
+  "rescored_archived_runs": 12,
+  "test_metrics_per_run": [
+    "EVALB",
+    "JP-EVALB"
+  ],
+  "cpu_smoke_tests": {
+    "td": "one-epoch train/dev/test, raw predicted POS retention, both test scorers passed",
+    "bu": "one-epoch train/dev/test, raw predicted POS retention, both test scorers and checkpoint re-evaluation passed"
+  },
+  "scope": "Smoke tests use synthetic trees with one POS update and one parser epoch. Full model training remains to be run.",
+  "jp_evalb": "Updated multiset matcher from raw-text-to-constituencies",
+  "historical_spmrl_jp_scores": "All eight agree with the archived full-precision scores",
+  "historical_penn_jp_scores": "Rescored because the previous matcher collapsed repeated matching brackets"
+}

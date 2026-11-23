@@ -1,0 +1,809 @@
+{
+  "seed": 1111,
+  "standard_deviation": null,
+  "note": "Single-seed scores. Prior supplied-POS SPMRL BU scores are separate from canonical BU.",
+  "records": [
+    {
+      "dataset": "ctb",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "evalb",
+      "f1_percent": 89.87531172069825,
+      "status": "complete"
+    },
+    {
+      "dataset": "ctb",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "jp_evalb",
+      "f1_percent": 89.87531172069825,
+      "status": "complete"
+    },
+    {
+      "dataset": "ptb",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "evalb",
+      "f1_percent": 94.90979381443299,
+      "status": "complete"
+    },
+    {
+      "dataset": "ptb",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "jp_evalb",
+      "f1_percent": 94.375,
+      "status": "complete"
+    },
+    {
+      "dataset": "ctb",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "evalb",
+      "f1_percent": 90.6187624750499,
+      "status": "complete"
+    },
+    {
+      "dataset": "ctb",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "jp_evalb",
+      "f1_percent": 90.6187624750499,
+      "status": "complete"
+    },
+    {
+      "dataset": "ptb",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "evalb",
+      "f1_percent": 94.90153125872475,
+      "status": "complete"
+    },
+    {
+      "dataset": "ptb",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "canonical-penn",
+      "scorer": "jp_evalb",
+      "f1_percent": 94.34100036509675,
+      "status": "complete"
+    },
+    {
+      "dataset": "basque",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 78.96361156965477,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "basque",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 78.96361156965477,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "french",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 80.4361770365619,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "french",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 80.4361770365619,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "german",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 79.27111888019282,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "german",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 79.27111888019282,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 88.13584153774028,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 88.13584153774028,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 86.91030251745293,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 86.91030251745293,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "korean",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 82.04335658493797,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "korean",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 82.04335658493797,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "polish",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 91.64117553757958,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "polish",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 91.64117553757958,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "swedish",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "evalb",
+      "f1_percent": 78.58625461254613,
+      "status": "historical-baseline"
+    },
+    {
+      "dataset": "swedish",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "protocol": "prior-supplied-pos-bu",
+      "scorer": "jp_evalb",
+      "f1_percent": 78.58625461254613,
+      "status": "historical-baseline"
+    }
+  ],
+  "experiment_matrix": [
+    {
+      "dataset": "ptb",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "complete"
+    },
+    {
+      "dataset": "ptb",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ptb",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ptb",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ptb",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "complete"
+    },
+    {
+      "dataset": "ptb",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ptb",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ptb",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ctb",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "complete"
+    },
+    {
+      "dataset": "ctb",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ctb",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ctb",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ctb",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "complete"
+    },
+    {
+      "dataset": "ctb",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ctb",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "ctb",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "basque",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "french",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "german",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hebrew",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "hungarian",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "korean",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "polish",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "td",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "td",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "td",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "td",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "bu",
+      "oracle": "static",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "bu",
+      "oracle": "R1",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "bu",
+      "oracle": "R2",
+      "seed": 1111,
+      "status": "pending"
+    },
+    {
+      "dataset": "swedish",
+      "system": "bu",
+      "oracle": "R3",
+      "seed": 1111,
+      "status": "pending"
+    }
+  ]
+}

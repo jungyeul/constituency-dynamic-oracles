@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{Canonical TD} & \multicolumn{2}{c}{Canonical BU} & \multicolumn{2}{c}{Prior supplied-POS BU} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Language & Train trees & EVALB & JP-EVALB & EVALB & JP-EVALB & EVALB & JP-EVALB \\
+\midrule
+Basque & 7,577 & --- & --- & --- & --- & 78.96 & 78.96 \\
+French & 14,759 & --- & --- & --- & --- & 80.44 & 80.44 \\
+German & 40,472 & --- & --- & --- & --- & 79.27 & 79.27 \\
+Hebrew & 5,000 & --- & --- & --- & --- & 88.14 & 88.14 \\
+Hungarian & 8,143 & --- & --- & --- & --- & 86.91 & 86.91 \\
+Korean & 23,010 & --- & --- & --- & --- & 82.04 & 82.04 \\
+Polish & 6,578 & --- & --- & --- & --- & 91.64 & 91.64 \\
+Swedish & 4,999 & --- & --- & --- & --- & 78.59 & 78.59 \\
+\bottomrule
+\end{tabular}
+\caption{SPMRL test F1 with seed 1111, the largest available training splits, and supplied sentence/token boundaries. JP-EVALB uses multiset bracket matching. The prior BU parser shifts predicted POS preterminals. Dashes indicate pending runs or scores. Hebrew and Swedish reuse their largest available splits.}
+\label{tab:spmrl-static}
+\end{table*}

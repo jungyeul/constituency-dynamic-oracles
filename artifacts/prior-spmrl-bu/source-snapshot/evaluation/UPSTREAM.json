@@ -1,0 +1,23 @@
+{
+  "jp_preprocessing.py": {
+    "repository": "https://github.com/jungyeul/jp-preprocessing",
+    "revision": "3ea15424787c5e174958fd4a858408b3212ebe9d",
+    "source_file": "src/jp_algorithm.py",
+    "upstream_sha256": "53c782695af974412b659b8e869a51caab57e524cfbba034a9c592da4c517129",
+    "local_changes": [
+      "Sentence and token accumulation stops at the first shared end boundary.",
+      "The original module's evaluate API and score definitions are retained.",
+      "score.py reuses the mutated sentence/token alignments for jp-evalb and POS F1."
+    ]
+  },
+  "jp_evalb.py": {
+    "repository": "https://github.com/jungyeul/alignment-based-PARSEVAL",
+    "revision": "f82c4fc0e08fc5f597f379aeedcaee377b57495e",
+    "source_file": "jp-evalb.py",
+    "upstream_sha256": "839af0f23d90c0e71265ad6a1316df423a849ec4170afede5618f96d0eaaa748",
+    "local_changes": [
+      "Bracket matching uses multiset intersection so each constituent matches at most one counterpart.",
+      "This preserves duplicate bracket counts and makes identical gold/system trees score 100 percent."
+    ]
+  }
+}

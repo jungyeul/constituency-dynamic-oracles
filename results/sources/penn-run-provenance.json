@@ -1,0 +1,328 @@
+[
+  {
+    "family": "canonical",
+    "corpus": "ctb",
+    "transition_scheme": "CANONICAL_BOTTOM_UP",
+    "config": {
+      "system": "bu",
+      "seed": 1111,
+      "epochs": 200,
+      "epoch_size": 5000,
+      "batch_size": 16,
+      "eval_batch_size": 32,
+      "hidden_size": 256,
+      "learning_rate": 0.001,
+      "bert_model": "google-bert/bert-base-chinese",
+      "bert_hidden_layers": 4,
+      "finetune_bert": false,
+      "charlm": "auto",
+      "attention": "none",
+      "retag_package": "default",
+      "gold_pos": false,
+      "stanza_args": []
+    },
+    "versions": {
+      "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+      "torch": "2.14.1+cu130",
+      "transformers": "4.57.6",
+      "stanza": "1.14.0",
+      "java": "openjdk version \"21.0.12.1\" 2026-08-18\nOpenJDK Runtime Environment (build 21.0.12.1+1-1-22.04.4-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-22.04.4-Ubuntu, mixed mode, sharing)"
+    },
+    "data": {
+      "train": {
+        "sentences": 17544,
+        "prepared_sha256": "7357a9d1905506f9b2d1fc112310863cdd6ce49c61a349df737c7438f4dda0f0",
+        "source_files": [
+          {
+            "name": "zh_ctb_train.mrg",
+            "sha256": "743205d3079f14f5c04f596baa02fda4a782442cdc181c7d40cdebfb764f4f8b"
+          }
+        ]
+      },
+      "dev": {
+        "sentences": 352,
+        "prepared_sha256": "b73a04dc18a0bcace904c21c27b823bec7b90d6f87bd4e8302cb8b26dd1f67eb",
+        "source_files": [
+          {
+            "name": "zh_ctb_dev.mrg",
+            "sha256": "9f2a10b0590ef92f9074a5ac8783f8ae5f589aac9f2396a56db06bc476530a26"
+          }
+        ]
+      },
+      "test": {
+        "sentences": 348,
+        "prepared_sha256": "ab7b57dde1ee75283625c2b0e55d5aba0b94070bb98b90906ec68bfb908af5dc",
+        "source_files": [
+          {
+            "name": "zh_ctb_test.mrg",
+            "sha256": "20122d5af11846091a5c38225249010462ae2bf94b622e33f460552b9d01b76f"
+          }
+        ]
+      }
+    },
+    "source_hashes": {
+      "stanza-main-constituency/stanza/models/constituency/parse_transitions.py": "5ee861e26eab6d44b7a2ba2b124acd0ffa22f7afded454d8aead57de298bcc8b",
+      "stanza-main-constituency/stanza/models/constituency/transition_sequence.py": "6770bea5f2c0ace5b83b9a0f82eb6c3bdec79cff5f5b388e0dec4e88d0ae22a2",
+      "stanza-main-constituency/stanza/models/constituency/parser_training.py": "77217e1e577fecd6e0076ad1f010607c39765ff3a5093a5532d9b883a38e8dae",
+      "stanza-main-constituency/stanza/models/constituency/base_model.py": "9efeef02646fa0593fa2d816ea62f36f00b66379cfcf1ffc10de60ca306d5238",
+      "stanza-main-constituency/stanza/models/constituency/lstm_model.py": "902010dc0561d9661f1ae3518d7ac897cf90d07e9efc31ec3497aa455de9546e",
+      "stanza-main-constituency/stanza/models/constituency/state.py": "f9e240c2d7aac614ba3d3587c87da724c8d578531a9d71dbe3aab4f248d2001c",
+      "stanza-main-constituency/stanza/models/constituency/utils.py": "6869e194d893b8cd0df7ac334160f1ec67a22a6188119435d6ca4d30508e0fb3",
+      "stanza-main-constituency/stanza/models/constituency/trainer.py": "3e36aeb162554e10e91acdf08234ef1c1e7700129e7cca7b888504a3072adc4b",
+      "stanza-main-constituency/stanza/models/constituency/parse_tree.py": "35023a07c4e74f968888dda91c9d573c267eefd06e31bf723ff48d10bc41abe0",
+      "stanza-main-constituency/stanza/models/constituency/canonical_top_down.py": "9ffc991200d7a4e82b576b03874415c445457b81a9df20c37bf6d7fe8773c1da",
+      "stanza-main-constituency/stanza/models/constituency/canonical_bottom_up.py": "0fbf867e5cc7993cb0212dc6ea97823831c70f188efa22dfc3a92af22f4a3dda",
+      "stanza-main-constituency/stanza/models/constituency/canonical_in_order.py": "23db207f0076c9b8f387b66528aec1bc6c9d710d23002189edbf32b7e7aa30c6",
+      "stanza-main-constituency/stanza/models/constituency_parser.py": "e81bc98669f06019ff5b42e6409a783a4cd2cac102be5db5fe04358cf65fdcb2",
+      "stanza-main-constituency/scripts/run_canonical_static.py": "ab2e4f5f75f9b5d81c7f5900cc5dc862649729b32f814862d6d5fe2c29c7639c",
+      "stanza-main-constituency/scripts/run_canonical_experiments.py": "124f4b85100b79c5ca3526c147a7788fea256b8803a77939af64413acc59d637",
+      "stanza-main-constituency/scripts/run_canonical_bu_ptb.py": "f2e085528020f9ed671f8a3bfef58c0d3dba6032067d458370ec1b83251c772f",
+      "stanza-main-constituency/scripts/run_canonical_bu_experiments.py": "d213c364561c337fe0fc646584768be88e134ae1ea40aabf5bdef4a0525aba76",
+      "stanza-main-constituency/scripts/run_canonical_bu_ctb.py": "26b97eba0584d8f0ee303dfd5178f44b9c8ad5a70a22e439fbdc4ace88b4e424"
+    }
+  },
+  {
+    "family": "canonical",
+    "corpus": "ptb",
+    "transition_scheme": "CANONICAL_BOTTOM_UP",
+    "config": {
+      "system": "bu",
+      "seed": 1111,
+      "epochs": 200,
+      "epoch_size": 5000,
+      "batch_size": 16,
+      "eval_batch_size": 32,
+      "hidden_size": 256,
+      "learning_rate": 0.001,
+      "bert_model": "google-bert/bert-large-cased",
+      "bert_hidden_layers": 4,
+      "finetune_bert": false,
+      "charlm": "auto",
+      "attention": "none",
+      "retag_package": "default",
+      "gold_pos": false,
+      "stanza_args": []
+    },
+    "versions": {
+      "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+      "torch": "2.14.1+cu130",
+      "transformers": "4.57.6",
+      "stanza": "1.14.0",
+      "java": "openjdk version \"21.0.12.1\" 2026-08-18\nOpenJDK Runtime Environment (build 21.0.12.1+1-1-22.04.4-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-22.04.4-Ubuntu, mixed mode, sharing)"
+    },
+    "data": {
+      "train": {
+        "sentences": 39832,
+        "prepared_sha256": "38b8ab9c4a13877a9ed3aacbee06956dd003a49ace2c22ec70a373873f373e4f",
+        "source_files": [
+          {
+            "name": "en_ptb_train.mrg",
+            "sha256": "2b2566901967189bbf80ffbdb253e493af4e56f918ae867f70d752691394c818"
+          }
+        ]
+      },
+      "dev": {
+        "sentences": 1700,
+        "prepared_sha256": "49429e56790f5002fad179a050d75ad20b327f3d3eb2fcc6e775f77ac7a9a445",
+        "source_files": [
+          {
+            "name": "en_ptb_dev.mrg",
+            "sha256": "4fab73214909ef68d25cab06e3be10b8e65b4003299caf62bf24977505743e5e"
+          }
+        ]
+      },
+      "test": {
+        "sentences": 2416,
+        "prepared_sha256": "3c073d388076f5879c08f2af22af1a141aea3d5bcd1db5bb0ce78b228e15186c",
+        "source_files": [
+          {
+            "name": "en_ptb_test.mrg",
+            "sha256": "9cfa902d91f48ee06c6a7ca8caf682c46e30a1c143e88a34f93a7a186d0e3873"
+          }
+        ]
+      }
+    },
+    "source_hashes": {
+      "stanza-main-constituency/stanza/models/constituency/parse_transitions.py": "5ee861e26eab6d44b7a2ba2b124acd0ffa22f7afded454d8aead57de298bcc8b",
+      "stanza-main-constituency/stanza/models/constituency/transition_sequence.py": "6770bea5f2c0ace5b83b9a0f82eb6c3bdec79cff5f5b388e0dec4e88d0ae22a2",
+      "stanza-main-constituency/stanza/models/constituency/parser_training.py": "77217e1e577fecd6e0076ad1f010607c39765ff3a5093a5532d9b883a38e8dae",
+      "stanza-main-constituency/stanza/models/constituency/base_model.py": "9efeef02646fa0593fa2d816ea62f36f00b66379cfcf1ffc10de60ca306d5238",
+      "stanza-main-constituency/stanza/models/constituency/lstm_model.py": "902010dc0561d9661f1ae3518d7ac897cf90d07e9efc31ec3497aa455de9546e",
+      "stanza-main-constituency/stanza/models/constituency/state.py": "f9e240c2d7aac614ba3d3587c87da724c8d578531a9d71dbe3aab4f248d2001c",
+      "stanza-main-constituency/stanza/models/constituency/utils.py": "6869e194d893b8cd0df7ac334160f1ec67a22a6188119435d6ca4d30508e0fb3",
+      "stanza-main-constituency/stanza/models/constituency/trainer.py": "3e36aeb162554e10e91acdf08234ef1c1e7700129e7cca7b888504a3072adc4b",
+      "stanza-main-constituency/stanza/models/constituency/parse_tree.py": "35023a07c4e74f968888dda91c9d573c267eefd06e31bf723ff48d10bc41abe0",
+      "stanza-main-constituency/stanza/models/constituency/canonical_top_down.py": "9ffc991200d7a4e82b576b03874415c445457b81a9df20c37bf6d7fe8773c1da",
+      "stanza-main-constituency/stanza/models/constituency/canonical_bottom_up.py": "0fbf867e5cc7993cb0212dc6ea97823831c70f188efa22dfc3a92af22f4a3dda",
+      "stanza-main-constituency/stanza/models/constituency/canonical_in_order.py": "23db207f0076c9b8f387b66528aec1bc6c9d710d23002189edbf32b7e7aa30c6",
+      "stanza-main-constituency/stanza/models/constituency_parser.py": "e81bc98669f06019ff5b42e6409a783a4cd2cac102be5db5fe04358cf65fdcb2",
+      "stanza-main-constituency/scripts/run_canonical_static.py": "ab2e4f5f75f9b5d81c7f5900cc5dc862649729b32f814862d6d5fe2c29c7639c",
+      "stanza-main-constituency/scripts/run_canonical_experiments.py": "124f4b85100b79c5ca3526c147a7788fea256b8803a77939af64413acc59d637",
+      "stanza-main-constituency/scripts/run_canonical_bu_ptb.py": "f2e085528020f9ed671f8a3bfef58c0d3dba6032067d458370ec1b83251c772f",
+      "stanza-main-constituency/scripts/run_canonical_bu_experiments.py": "d213c364561c337fe0fc646584768be88e134ae1ea40aabf5bdef4a0525aba76"
+    }
+  },
+  {
+    "family": "canonical",
+    "corpus": "ctb",
+    "transition_scheme": "CANONICAL_TOP_DOWN",
+    "config": {
+      "system": "td",
+      "seed": 1111,
+      "epochs": 200,
+      "epoch_size": 5000,
+      "batch_size": 16,
+      "eval_batch_size": 32,
+      "hidden_size": 256,
+      "learning_rate": 0.001,
+      "bert_model": "google-bert/bert-base-chinese",
+      "bert_hidden_layers": 4,
+      "finetune_bert": false,
+      "charlm": "auto",
+      "attention": "none",
+      "retag_package": "default",
+      "gold_pos": false,
+      "stanza_args": []
+    },
+    "versions": {
+      "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+      "torch": "2.14.1+cu130",
+      "transformers": "4.57.6",
+      "stanza": "1.14.0",
+      "java": "openjdk version \"21.0.12.1\" 2026-08-18\nOpenJDK Runtime Environment (build 21.0.12.1+1-1-22.04.4-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-22.04.4-Ubuntu, mixed mode, sharing)"
+    },
+    "data": {
+      "train": {
+        "sentences": 17544,
+        "prepared_sha256": "7357a9d1905506f9b2d1fc112310863cdd6ce49c61a349df737c7438f4dda0f0",
+        "source_files": [
+          {
+            "name": "zh_ctb_train.mrg",
+            "sha256": "743205d3079f14f5c04f596baa02fda4a782442cdc181c7d40cdebfb764f4f8b"
+          }
+        ]
+      },
+      "dev": {
+        "sentences": 352,
+        "prepared_sha256": "b73a04dc18a0bcace904c21c27b823bec7b90d6f87bd4e8302cb8b26dd1f67eb",
+        "source_files": [
+          {
+            "name": "zh_ctb_dev.mrg",
+            "sha256": "9f2a10b0590ef92f9074a5ac8783f8ae5f589aac9f2396a56db06bc476530a26"
+          }
+        ]
+      },
+      "test": {
+        "sentences": 348,
+        "prepared_sha256": "ab7b57dde1ee75283625c2b0e55d5aba0b94070bb98b90906ec68bfb908af5dc",
+        "source_files": [
+          {
+            "name": "zh_ctb_test.mrg",
+            "sha256": "20122d5af11846091a5c38225249010462ae2bf94b622e33f460552b9d01b76f"
+          }
+        ]
+      }
+    },
+    "source_hashes": {
+      "stanza-main-constituency/stanza/models/constituency/parse_transitions.py": "5ee861e26eab6d44b7a2ba2b124acd0ffa22f7afded454d8aead57de298bcc8b",
+      "stanza-main-constituency/stanza/models/constituency/transition_sequence.py": "6770bea5f2c0ace5b83b9a0f82eb6c3bdec79cff5f5b388e0dec4e88d0ae22a2",
+      "stanza-main-constituency/stanza/models/constituency/parser_training.py": "77217e1e577fecd6e0076ad1f010607c39765ff3a5093a5532d9b883a38e8dae",
+      "stanza-main-constituency/stanza/models/constituency/base_model.py": "9efeef02646fa0593fa2d816ea62f36f00b66379cfcf1ffc10de60ca306d5238",
+      "stanza-main-constituency/stanza/models/constituency/lstm_model.py": "902010dc0561d9661f1ae3518d7ac897cf90d07e9efc31ec3497aa455de9546e",
+      "stanza-main-constituency/stanza/models/constituency/state.py": "f9e240c2d7aac614ba3d3587c87da724c8d578531a9d71dbe3aab4f248d2001c",
+      "stanza-main-constituency/stanza/models/constituency/utils.py": "6869e194d893b8cd0df7ac334160f1ec67a22a6188119435d6ca4d30508e0fb3",
+      "stanza-main-constituency/stanza/models/constituency/trainer.py": "3e36aeb162554e10e91acdf08234ef1c1e7700129e7cca7b888504a3072adc4b",
+      "stanza-main-constituency/stanza/models/constituency/parse_tree.py": "35023a07c4e74f968888dda91c9d573c267eefd06e31bf723ff48d10bc41abe0",
+      "stanza-main-constituency/stanza/models/constituency/canonical_top_down.py": "9ffc991200d7a4e82b576b03874415c445457b81a9df20c37bf6d7fe8773c1da",
+      "stanza-main-constituency/stanza/models/constituency/canonical_bottom_up.py": "0fbf867e5cc7993cb0212dc6ea97823831c70f188efa22dfc3a92af22f4a3dda",
+      "stanza-main-constituency/stanza/models/constituency/canonical_in_order.py": "23db207f0076c9b8f387b66528aec1bc6c9d710d23002189edbf32b7e7aa30c6",
+      "stanza-main-constituency/stanza/models/constituency_parser.py": "e81bc98669f06019ff5b42e6409a783a4cd2cac102be5db5fe04358cf65fdcb2",
+      "stanza-main-constituency/scripts/run_canonical_static.py": "ab2e4f5f75f9b5d81c7f5900cc5dc862649729b32f814862d6d5fe2c29c7639c",
+      "stanza-main-constituency/scripts/run_canonical_experiments.py": "124f4b85100b79c5ca3526c147a7788fea256b8803a77939af64413acc59d637",
+      "stanza-main-constituency/scripts/run_canonical_td_ptb.py": "a3c0a21b1143d109804d110b12990fe4c5048239affc2d8e51c1d0fab2d89d7f",
+      "stanza-main-constituency/scripts/run_canonical_td_experiments.py": "5065e375712d9440d07aa33e53829989f3a194559b2dd9454228246146e2d5ab",
+      "stanza-main-constituency/scripts/run_canonical_td_ctb.py": "77cf6ac2fa9b920eb07840ac80e6ac00f39827bdd131bee171941bd0714e0242"
+    }
+  },
+  {
+    "family": "canonical",
+    "corpus": "ptb",
+    "transition_scheme": "CANONICAL_TOP_DOWN",
+    "config": {
+      "system": "td",
+      "seed": 1111,
+      "epochs": 200,
+      "epoch_size": 5000,
+      "batch_size": 16,
+      "eval_batch_size": 32,
+      "hidden_size": 256,
+      "learning_rate": 0.001,
+      "bert_model": "google-bert/bert-large-cased",
+      "bert_hidden_layers": 4,
+      "finetune_bert": false,
+      "charlm": "auto",
+      "attention": "none",
+      "retag_package": "default",
+      "gold_pos": false,
+      "stanza_args": []
+    },
+    "versions": {
+      "python": "3.10.12 (main, Aug 31 2026, 10:18:17) [GCC 11.4.0]",
+      "torch": "2.14.1+cu130",
+      "transformers": "4.57.6",
+      "stanza": "1.14.0",
+      "java": "openjdk version \"21.0.12.1\" 2026-08-18\nOpenJDK Runtime Environment (build 21.0.12.1+1-1-22.04.4-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-22.04.4-Ubuntu, mixed mode, sharing)"
+    },
+    "data": {
+      "train": {
+        "sentences": 39832,
+        "prepared_sha256": "38b8ab9c4a13877a9ed3aacbee06956dd003a49ace2c22ec70a373873f373e4f",
+        "source_files": [
+          {
+            "name": "en_ptb_train.mrg",
+            "sha256": "2b2566901967189bbf80ffbdb253e493af4e56f918ae867f70d752691394c818"
+          }
+        ]
+      },
+      "dev": {
+        "sentences": 1700,
+        "prepared_sha256": "49429e56790f5002fad179a050d75ad20b327f3d3eb2fcc6e775f77ac7a9a445",
+        "source_files": [
+          {
+            "name": "en_ptb_dev.mrg",
+            "sha256": "4fab73214909ef68d25cab06e3be10b8e65b4003299caf62bf24977505743e5e"
+          }
+        ]
+      },
+      "test": {
+        "sentences": 2416,
+        "prepared_sha256": "3c073d388076f5879c08f2af22af1a141aea3d5bcd1db5bb0ce78b228e15186c",
+        "source_files": [
+          {
+            "name": "en_ptb_test.mrg",
+            "sha256": "9cfa902d91f48ee06c6a7ca8caf682c46e30a1c143e88a34f93a7a186d0e3873"
+          }
+        ]
+      }
+    },
+    "source_hashes": {
+      "stanza-main-constituency/stanza/models/constituency/parse_transitions.py": "5ee861e26eab6d44b7a2ba2b124acd0ffa22f7afded454d8aead57de298bcc8b",
+      "stanza-main-constituency/stanza/models/constituency/transition_sequence.py": "6770bea5f2c0ace5b83b9a0f82eb6c3bdec79cff5f5b388e0dec4e88d0ae22a2",
+      "stanza-main-constituency/stanza/models/constituency/parser_training.py": "77217e1e577fecd6e0076ad1f010607c39765ff3a5093a5532d9b883a38e8dae",
+      "stanza-main-constituency/stanza/models/constituency/base_model.py": "9efeef02646fa0593fa2d816ea62f36f00b66379cfcf1ffc10de60ca306d5238",
+      "stanza-main-constituency/stanza/models/constituency/lstm_model.py": "902010dc0561d9661f1ae3518d7ac897cf90d07e9efc31ec3497aa455de9546e",
+      "stanza-main-constituency/stanza/models/constituency/state.py": "f9e240c2d7aac614ba3d3587c87da724c8d578531a9d71dbe3aab4f248d2001c",
+      "stanza-main-constituency/stanza/models/constituency/utils.py": "6869e194d893b8cd0df7ac334160f1ec67a22a6188119435d6ca4d30508e0fb3",
+      "stanza-main-constituency/stanza/models/constituency/trainer.py": "3e36aeb162554e10e91acdf08234ef1c1e7700129e7cca7b888504a3072adc4b",
+      "stanza-main-constituency/stanza/models/constituency/parse_tree.py": "35023a07c4e74f968888dda91c9d573c267eefd06e31bf723ff48d10bc41abe0",
+      "stanza-main-constituency/stanza/models/constituency/canonical_top_down.py": "9ffc991200d7a4e82b576b03874415c445457b81a9df20c37bf6d7fe8773c1da",
+      "stanza-main-constituency/stanza/models/constituency/canonical_bottom_up.py": "0fbf867e5cc7993cb0212dc6ea97823831c70f188efa22dfc3a92af22f4a3dda",
+      "stanza-main-constituency/stanza/models/constituency/canonical_in_order.py": "23db207f0076c9b8f387b66528aec1bc6c9d710d23002189edbf32b7e7aa30c6",
+      "stanza-main-constituency/stanza/models/constituency_parser.py": "e81bc98669f06019ff5b42e6409a783a4cd2cac102be5db5fe04358cf65fdcb2",
+      "stanza-main-constituency/scripts/run_canonical_static.py": "ab2e4f5f75f9b5d81c7f5900cc5dc862649729b32f814862d6d5fe2c29c7639c",
+      "stanza-main-constituency/scripts/run_canonical_experiments.py": "124f4b85100b79c5ca3526c147a7788fea256b8803a77939af64413acc59d637",
+      "stanza-main-constituency/scripts/run_canonical_td_ptb.py": "a3c0a21b1143d109804d110b12990fe4c5048239affc2d8e51c1d0fab2d89d7f",
+      "stanza-main-constituency/scripts/run_canonical_td_experiments.py": "5065e375712d9440d07aa33e53829989f3a194559b2dd9454228246146e2d5ab"
+    }
+  }
+]

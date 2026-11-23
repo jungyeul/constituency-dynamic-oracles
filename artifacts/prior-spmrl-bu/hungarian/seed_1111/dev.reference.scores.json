@@ -1,0 +1,38 @@
+{
+  "sentence": {
+    "gold": 1051,
+    "system": 1051,
+    "matched": 1051,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "evaluator": "jp-preprocessing"
+  },
+  "token": {
+    "gold": 29989,
+    "system": 29989,
+    "matched": 29989,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "evaluator": "jp-preprocessing"
+  },
+  "pos": {
+    "gold": 29989,
+    "system": 29989,
+    "matched": 29495,
+    "precision": 0.9835272933408916,
+    "recall": 0.9835272933408916,
+    "f1": 0.9835272933408916,
+    "evaluator": "jp-evalb (aligned POS F1)"
+  },
+  "constituency": {
+    "gold": 27446,
+    "system": 27597,
+    "matched": 23466,
+    "precision": 0.8503098162843787,
+    "recall": 0.8549879763900022,
+    "f1": 0.8526424795160148,
+    "evaluator": "jp-evalb"
+  }
+}
