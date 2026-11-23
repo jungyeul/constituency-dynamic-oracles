@@ -1,191 +1,117 @@
-"""Rebuild the seed-1111 Penn and full-SPMRL static result tables."""
+"""Build full-condition SPMRL tables and retain the archived Penn table."""
 import argparse
 import csv
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / 'results'
 LANGUAGES = ('basque', 'french', 'german', 'hebrew', 'hungarian', 'korean', 'polish', 'swedish')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=Path, default=ROOT / 'outputs')
-    parser.add_argument('--representations', type=Path, default=ROOT / 'configs/representations.json')
+    parser.add_argument('--output', type=Path, default=ROOT / 'results')
     args = parser.parse_args()
     config = json.loads((ROOT / 'configs/experiment.json').read_text())
-    profiles = json.loads(args.representations.read_text())
-    data_manifest = json.loads((ROOT / 'data/manifest.json').read_text())
-    expected_spmrl = {(row['dataset'], row['split']): row for row in data_manifest['files']
-                      if row['file'].startswith('spmrl/')}
-    penn_source = json.loads((RESULTS / 'sources/penn-static.json').read_text())
-    spmrl_source = json.loads((RESULTS / 'sources/spmrl-static-full.json').read_text())
-    penn = {(row['system'], row['dataset']): row for row in penn_source['runs']}
-    if len(penn) != 4 or any(row['seed'] != 1111 for row in penn.values()):
-        raise ValueError('Expected four canonical Penn runs with seed 1111')
-    rescored_penn = RESULTS / 'sources/penn-rescored.json'
-    if rescored_penn.exists():
-        updates = json.loads(rescored_penn.read_text())
-        for row in updates['runs']:
-            identity = (row['system'], row['dataset'])
-            if identity not in penn or row['seed'] != 1111:
-                raise ValueError('Unexpected Penn rescoring identity')
-            penn[identity] = row
-    prior_penn, penn = penn, {}
-    spmrl = spmrl_source['data']['full']
-    if tuple(sorted(spmrl)) != LANGUAGES or spmrl_source['seed'] != 1111:
-        raise ValueError('Expected eight full-regime SPMRL runs with seed 1111')
-    rescored_spmrl = RESULTS / 'sources/spmrl-rescored.json'
-    prior_spmrl = {}
-    if rescored_spmrl.exists():
-        updates = json.loads(rescored_spmrl.read_text())
-        for row in updates['runs']:
-            if row['seed'] != 1111 or row['system'] != 'bu' or row['protocol'] != 'prior-supplied-pos-bu':
-                raise ValueError('Unexpected prior SPMRL rescoring identity')
-            prior_spmrl[row['dataset']] = row['scores']
-    rows = []
-    for (system, corpus), run in prior_penn.items():
-        for scorer, score in run['scores'].items():
-            calculated = 200 * score['matched_brackets'] / (score['gold_brackets'] + score['predicted_brackets'])
-            if abs(calculated - score['f1_percent']) > 1e-10:
-                raise ValueError('Penn bracket totals disagree with corpus F1')
-            rows.append(dict(dataset=corpus, system=system, oracle='static', seed=1111,
-                             protocol='prior-penn-200x5000', scorer=scorer, f1_percent=calculated,
-                             status='historical-baseline'))
-    for language in LANGUAGES:
-        run = spmrl[language]
-        for split in ('dev', 'test'):
-            for condition in ('raw', 'reference', 'goldpos'):
-                score = run['scores'][split][condition]['constituency']
-                calculated = 2 * score['matched'] / (score['gold'] + score['system'])
-                if abs(calculated - score['f1']) > 1e-12:
-                    raise ValueError(f'SPMRL bracket counts disagree for {language}/{split}/{condition}')
-        old_scores = prior_spmrl.get(language, {'jp_evalb': {
-            'f1_percent': 100 * run['scores']['test']['reference']['constituency']['f1']}})
-        for scorer, value in old_scores.items():
-            rows.append(dict(dataset=language, system='bu', oracle='static', seed=1111,
-                             protocol='prior-supplied-pos-bu', scorer=scorer, f1_percent=value['f1_percent'],
-                             status='historical-baseline'))
-    canonical_spmrl = {}
+    manifest = json.loads((ROOT / 'data/manifest.json').read_text())
+    expected = {(row['dataset'], row['split']): row for row in manifest['files'] if row['file'].startswith('spmrl/')}
+    historical = json.loads((ROOT / 'results/sources/spmrl-rescored.json').read_text())['runs']
+    prior = {row['dataset']: row for row in historical}
+    records, scores = [], {}
+    for language, run in prior.items():
+        for scorer, value in run['scores'].items():
+            records.append(dict(dataset=language, system='bu', oracle='static', seed=1111, regime='full',
+                                protocol='prior-supplied-pos-bu', scorer=scorer,
+                                f1_percent=value['f1_percent'], status='historical-baseline'))
     for system in ('td', 'bu'):
-        for corpus in ('ptb', 'ctb'):
-            score_file = args.runs / 'static' / system / corpus / 'seed_1111/scores/test.json'
-            if score_file.exists():
-                manifest = score_file.parent.parent / 'run.json'
-                run = json.loads(manifest.read_text())
-                settings = run['config']
-                if run['status'] != 'complete' or settings['epochs'] != config['training']['epochs'] or settings['epoch_size'] != 0:
-                    raise ValueError(f'Penn run does not use the current full-data schedule in {manifest}')
-                if settings['bert_model'] != profiles[corpus]['bert_model']:
-                    raise ValueError(f'Penn run uses a different transformer in {manifest}')
-                scored = json.loads(score_file.read_text())
-                if (scored['seed'], scored['system'], scored['dataset']) != (1111, system, corpus):
-                    raise ValueError(f'Mismatched score identity in {score_file}')
-                if scored['gold_sha256'] != prior_penn[system, corpus]['gold_sha256']:
-                    raise ValueError(f'Penn evaluation data differ from the archived comparison in {score_file}')
-                penn[system, corpus] = scored
-                for scorer, value in scored['scores'].items():
-                    rows.append(dict(dataset=corpus, system=system, oracle='static', seed=1111,
-                                     protocol='canonical-penn-full10', scorer=scorer,
-                                     f1_percent=value['f1_percent'], status='complete'))
         for language in LANGUAGES:
-            manifest = args.runs / 'static' / system / language / 'seed_1111/run.json'
-            if not manifest.exists():
+            directory = args.runs / f'static/{system}/{language}/seed_1111'
+            file = directory / 'run.json'
+            if not file.exists():
                 continue
-            record = json.loads(manifest.read_text())
-            if record['status'] != 'complete':
+            run = json.loads(file.read_text())
+            if run['status'] != 'complete':
                 continue
-            settings = record['settings']
+            settings = run['settings']
             if (settings['seed'], settings['system'], settings['language'], settings['protocol']) != (
-                    1111, system, language, 'canonical-pretrained-full-spmrl'):
-                raise ValueError(f'Mismatched canonical run in {manifest}')
-            if settings['epochs'] != config['training']['epochs'] or settings['epoch_size'] != 0:
-                raise ValueError(f'SPMRL run uses a different training schedule in {manifest}')
-            if settings['training'] != config['training']:
-                raise ValueError(f'SPMRL run uses different training settings in {manifest}')
-            if settings['representations'] != profiles[language]:
-                raise ValueError(f'SPMRL run uses different pretrained representations in {manifest}')
+                    1111, system, language, 'spmrl2027-full-v1'):
+                raise ValueError(f'Unexpected current-run identity in {file}')
+            if settings['epochs'] != 10 or settings['epoch_size'] != 0 or settings['training'] != config['training']:
+                raise ValueError(f'Training configuration differs from SPMRL 2027 in {file}')
+            if settings['representations'] != config['representations']:
+                raise ValueError(f'Representation configuration differs in {file}')
             for split in ('train', 'dev', 'test'):
-                if settings['data'][split] != expected_spmrl[language, split]['sha256']:
-                    raise ValueError(f'SPMRL data differ from the full-data comparison in {manifest}')
-            score_file = manifest.parent / 'scores/test.json'
-            values = {}
-            if score_file.exists():
-                scored = json.loads(score_file.read_text())
-                if (scored['seed'], scored['system'], scored['dataset']) != (1111, system, language):
-                    raise ValueError(f'Mismatched score identity in {score_file}')
-                if scored['prediction_sha256'] != record['results']['test']['prediction_sha256']:
-                    raise ValueError(f'Stale test scores in {score_file}')
-                values = {name: value['f1_percent'] for name, value in scored['scores'].items()}
-            canonical_spmrl[system, language] = values
-            for scorer, value in values.items():
-                rows.append(dict(dataset=language, system=system, oracle='static', seed=1111,
-                                 protocol='canonical-pretrained-full-spmrl', scorer=scorer, f1_percent=value,
-                                 status='complete'))
-    matrix = []
-    for corpus in ('ptb', 'ctb', *LANGUAGES):
-        for system in ('td', 'bu'):
-            for oracle in ('static', 'R1', 'R2', 'R3'):
-                complete = oracle == 'static' and ((system, corpus) in penn or
-                           set(canonical_spmrl.get((system, corpus), {})) == {'evalb', 'jp_evalb'})
-                matrix.append(dict(dataset=corpus, system=system, oracle=oracle, seed=1111,
-                                   status='complete' if complete else 'pending'))
-    (RESULTS / 'results.json').write_text(json.dumps(dict(
-        seed=1111, standard_deviation=None,
-        note='Single-seed scores. Prior Penn schedules and supplied-POS SPMRL baselines are separate from current ten-pass pretrained runs.',
-        records=rows, experiment_matrix=matrix), indent=2) + '\n')
-    with (RESULTS / 'static-results.csv').open('w', newline='') as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator='\n')
+                if settings['data'][split] != expected[language, split]['sha256']:
+                    raise ValueError(f'Full-data files differ in {file}')
+            scored_file = directory / 'scores/test.json'
+            if not scored_file.exists():
+                continue
+            scored = json.loads(scored_file.read_text())
+            if (scored['seed'], scored['system'], scored['dataset']) != (1111, system, language):
+                raise ValueError(f'Score identity differs in {scored_file}')
+            if scored['prediction_sha256'] != run['results']['test']['prediction_sha256']:
+                raise ValueError(f'Stale prediction scores in {scored_file}')
+            if set(scored['scores']) != {'evalb', 'jp_evalb'}:
+                raise ValueError(f'Both test scorers are required in {scored_file}')
+            for scorer, value in scored['scores'].items():
+                calculated = 200 * value['matched_brackets'] / (value['gold_brackets'] + value['predicted_brackets'])
+                if abs(calculated - value['f1_percent']) > 1e-10:
+                    raise ValueError(f'Bracket totals disagree in {scored_file}')
+                records.append(dict(dataset=language, system=system, oracle='static', seed=1111, regime='full',
+                                    protocol='spmrl2027-full-v1', scorer=scorer,
+                                    f1_percent=value['f1_percent'], status='complete'))
+            scores[system, language] = scored['scores']
+    matrix = [dict(dataset=language, system=system, oracle=oracle, seed=1111, regime='full',
+                   status='complete' if oracle == 'static' and (system, language) in scores else 'pending')
+              for language in LANGUAGES for system in ('td', 'bu') for oracle in ('static', 'R1', 'R2', 'R3')]
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / 'results.json').write_text(json.dumps(dict(seed=1111, active_family='spmrl',
+        experiment_regimes=['full'], standard_deviation=None, records=records, experiment_matrix=matrix), indent=2) + '\n')
+    with (args.output / 'static-results.csv').open('w', newline='') as file:
+        writer = csv.DictWriter(file, fieldnames=list(records[0]), lineterminator='\n')
         writer.writeheader()
-        writer.writerows(rows)
-    penn_rows = []
-    for system, label in (('td', 'Top-down'), ('bu', 'Bottom-up')):
-        values = []
-        for corpus in ('ptb', 'ctb'):
-            for scorer in ('evalb', 'jp_evalb'):
-                score = penn.get((system, corpus), {}).get('scores', {}).get(scorer)
-                values.append(f"{score['f1_percent']:.2f}" if score is not None else '---')
-        penn_rows.append([label, *values])
-    for system, label in (('td', 'Top-down (prior)'), ('bu', 'Bottom-up (prior)')):
-        values = [prior_penn[system, corpus]['scores'][scorer]['f1_percent']
-                  for corpus in ('ptb', 'ctb') for scorer in ('evalb', 'jp_evalb')]
-        penn_rows.append([label, *[f'{value:.2f}' for value in values]])
-    spmrl_rows = []
+        writer.writerows(records)
+    rows = []
     for language in LANGUAGES:
         values = []
         for system in ('td', 'bu'):
             for scorer in ('evalb', 'jp_evalb'):
-                value = canonical_spmrl.get((system, language), {}).get(scorer)
-                values.append(f'{value:.2f}' if value is not None else '---')
-        prior = prior_spmrl.get(language, {'jp_evalb': {
-            'f1_percent': 100 * spmrl[language]['scores']['test']['reference']['constituency']['f1']}})
-        old_values = [f"{prior[scorer]['f1_percent']:.2f}" if scorer in prior else '---'
-                      for scorer in ('evalb', 'jp_evalb')]
-        spmrl_rows.append([language.title(), f"{spmrl[language]['training_trees']:,}", *values, *old_values])
-    headings = [
-        ('penn', ['System', 'PTB EVALB', 'PTB JP-EVALB', 'CTB EVALB', 'CTB JP-EVALB'], penn_rows,
-         'Canonical static-oracle test F1 with seed 1111. Current runs use ten full-data passes and pretrained BERT plus available character LMs. Prior runs used 200 iterations of 5,000 trees. Dashes indicate pending runs. JP-EVALB uses multiset bracket matching.'),
-        ('spmrl', ['Language', 'Train trees', 'TD EVALB', 'TD JP-EVALB', 'BU EVALB', 'BU JP-EVALB',
-                   'Prior BU EVALB', 'Prior BU JP-EVALB'], spmrl_rows,
-         'SPMRL test F1 with seed 1111, the largest available training splits, and supplied sentence/token boundaries. Current canonical runs use ten full-data passes, pretrained BERT, and character LMs where available. The prior BU parser shifts predicted POS preterminals and learns its lexical representations locally. Dashes indicate pending runs or scores. JP-EVALB uses multiset bracket matching. Hebrew and Swedish reuse their largest available splits.')]
-    for name, header, values, caption in headings:
-        markdown = caption + '\n\n' + '| ' + ' | '.join(header) + ' |\n'
-        markdown += '| ' + ' | '.join('---' for _ in header) + ' |\n'
-        markdown += ''.join('| ' + ' | '.join(row) + ' |\n' for row in values)
-        (RESULTS / f'{name}-table.md').write_text(markdown)
-        latex_header = (' & '.join(header) + ' \\\\\n') if name == 'penn' else (
-            ' & & \\multicolumn{2}{c}{Canonical TD} & \\multicolumn{2}{c}{Canonical BU} & '
-            '\\multicolumn{2}{c}{Prior supplied-POS BU} \\\\\n'
-            '\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\\cmidrule(lr){7-8}\n'
-            'Language & Train trees & EVALB & JP-EVALB & EVALB & JP-EVALB & EVALB & JP-EVALB \\\\\n')
-        latex = ('\\begin{table*}[t]\n\\centering\n\\footnotesize\n\\begin{tabular}{l' +
-                 'r' * (len(header) - 1) + '}\n\\toprule\n' + latex_header +
-                 '\\midrule\n' + ''.join(' & '.join(row) + ' \\\\\n' for row in values) +
-                 '\\bottomrule\n\\end{tabular}\n\\caption{' + caption + '}\n\\label{tab:' +
-                 name + '-static}\n\\end{table*}\n')
-        (RESULTS / f'{name}-table.tex').write_text(latex)
-    print('Aggregated four canonical Penn runs and eight historical full-SPMRL BU runs.')
+                value = scores.get((system, language), {}).get(scorer)
+                values.append(f"{value['f1_percent']:.2f}" if value is not None else '---')
+        old = [f"{prior[language]['scores'][scorer]['f1_percent']:.2f}" for scorer in ('evalb', 'jp_evalb')]
+        rows.append([language.title(), f"{expected[language, 'train']['trees']:,}", *values, *old])
+    header = ['Language', 'Train trees', 'TD EVALB', 'TD JP-EVALB', 'BU EVALB', 'BU JP-EVALB',
+              'Prior BU EVALB', 'Prior BU JP-EVALB']
+    caption = ('Full-condition SPMRL test F1 with seed 1111 and supplied sentence/token boundaries. '
+               'Current TD/BU match the SPMRL 2027 bare-word configuration and predict POS and phrase nodes. '
+               'Prior BU shifts completed POS preterminals. Dashes indicate pending scores. '
+               'Hebrew and Swedish use their largest available release splits in the single full-data condition.')
+    markdown = caption + '\n\n| ' + ' | '.join(header) + ' |\n| ' + ' | '.join(['---'] * 8) + ' |\n'
+    markdown += ''.join('| ' + ' | '.join(row) + ' |\n' for row in rows)
+    (args.output / 'spmrl-table.md').write_text(markdown)
+    latex = ('\\begin{table*}[t]\n\\centering\n\\footnotesize\n\\begin{tabular}{lrrrrrrr}\n\\toprule\n'
+             ' & & \\multicolumn{2}{c}{Canonical TD} & \\multicolumn{2}{c}{Canonical BU} & '
+             '\\multicolumn{2}{c}{Prior supplied-POS BU} \\\\\n'
+             '\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\\cmidrule(lr){7-8}\n'
+             'Language & Train trees & EVALB & JP-EVALB & EVALB & JP-EVALB & EVALB & JP-EVALB \\\\\n\\midrule\n')
+    latex += ''.join(' & '.join(row) + ' \\\\\n' for row in rows)
+    latex += '\\bottomrule\n\\end{tabular}\n\\caption{' + caption + '}\n\\label{tab:spmrl-static}\n\\end{table*}\n'
+    (args.output / 'spmrl-table.tex').write_text(latex)
+    penn = json.loads((ROOT / 'results/sources/penn-rescored.json').read_text())['runs']
+    lookup = {(r['system'], r['dataset']): r for r in penn}
+    penn_rows = [[label, *[f"{lookup[system, corpus]['scores'][scorer]['f1_percent']:.2f}"
+                           for corpus in ('ptb', 'ctb') for scorer in ('evalb', 'jp_evalb')]]
+                 for system, label in (('td', 'Top-down'), ('bu', 'Bottom-up'))]
+    caption = 'Archived Penn test F1 with seed 1111. These runs used 200 iterations of 5,000 trees. The current experiment queue covers SPMRL only.'
+    text = caption + '\n\n| System | PTB EVALB | PTB JP-EVALB | CTB EVALB | CTB JP-EVALB |\n| --- | --- | --- | --- | --- |\n'
+    text += ''.join('| ' + ' | '.join(row) + ' |\n' for row in penn_rows)
+    (args.output / 'penn-table.md').write_text(text)
+    latex = '\\begin{table*}[t]\n\\centering\n\\begin{tabular}{lrrrr}\n\\toprule\nSystem & PTB EVALB & PTB JP-EVALB & CTB EVALB & CTB JP-EVALB \\\\\n\\midrule\n'
+    latex += ''.join(' & '.join(row) + ' \\\\\n' for row in penn_rows)
+    latex += '\\bottomrule\n\\end{tabular}\n\\caption{' + caption + '}\n\\label{tab:penn-static}\n\\end{table*}\n'
+    (args.output / 'penn-table.tex').write_text(latex)
+    print(f'Built full-only SPMRL results with {len(scores)} completed parser/language conditions.')
 
 
 if __name__ == '__main__':

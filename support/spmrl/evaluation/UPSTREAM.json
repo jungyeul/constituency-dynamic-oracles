@@ -19,12 +19,5 @@
       "Bracket matching uses multiset intersection so each constituent matches at most one counterpart.",
       "This preserves duplicate bracket counts and makes identical gold/system trees score 100 percent."
     ]
-  },
-  "COLLINS.prm": {
-    "repository": "https://github.com/jungyeul/alignment-based-PARSEVAL",
-    "revision": "f82c4fc0e08fc5f597f379aeedcaee377b57495e",
-    "source_file": "case1_ptb23_dir/COLLINS.prm",
-    "upstream_sha256": "cb1034cb11ab0f541a289ea16d773a25af99467591b33d3f789e242a9e980933",
-    "local_changes": []
   }
 }

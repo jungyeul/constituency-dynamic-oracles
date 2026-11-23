@@ -68,7 +68,18 @@ class CanonicalBUReduce(Transition):
         if any(child.is_leaf() for child in children):
             # A bare word must become a single-child leaf-parent. The action
             # predicts its label, including POS, just as in the notebook.
-            return self.arity == 1 and self.label[0] not in model.root_labels
+            if self.arity != 1 or self.label[0] in model.root_labels:
+                return False
+            tags = getattr(model, 'tags', None)
+            if tags is not None and self.label[0] not in tags:
+                return False
+            if model.force_gold_pos:
+                supplied_tag = model.get_word(state.get_word(state.word_position - 1)).label
+                return self.label[0] == supplied_tag
+            return True
+        phrase_labels = getattr(model, 'args', {}).get('phrase_labels')
+        if phrase_labels is not None and self.label[0] not in phrase_labels:
+            return False
         if self.label[0] in model.root_labels:
             return state.empty_word_queue() and state.num_constituents() == self.arity
         if self.arity == 1:

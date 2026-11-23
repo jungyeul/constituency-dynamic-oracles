@@ -148,11 +148,10 @@ def build_sequence(tree, transition_scheme=TransitionScheme.TOP_DOWN_UNARY):
         from stanza.models.constituency.canonical_top_down import yield_canonical_top_down_sequence, CanonicalFinish
         return list(yield_canonical_top_down_sequence(tree)) + [CanonicalFinish()]
     if transition_scheme is TransitionScheme.CANONICAL_BOTTOM_UP:
-        from stanza.models.constituency.canonical_bottom_up import yield_canonical_bottom_up_sequence, CanonicalBUFinish
-        return list(yield_canonical_bottom_up_sequence(tree)) + [CanonicalBUFinish()]
-    if transition_scheme is TransitionScheme.CANONICAL_IN_ORDER:
-        from stanza.models.constituency.canonical_in_order import yield_canonical_in_order_sequence, CanonicalIOFinish
-        return list(yield_canonical_in_order_sequence(tree)) + [CanonicalIOFinish()]
+        from stanza.models.constituency.canonical_bottom_up import (
+            yield_canonical_bottom_up_sequence, CanonicalBUFinish,
+        )
+        return [*yield_canonical_bottom_up_sequence(tree), CanonicalBUFinish()]
     if transition_scheme is TransitionScheme.BOTTOM_UP:
         return list(yield_bottom_up_sequence(tree))
     elif transition_scheme is TransitionScheme.IN_ORDER:

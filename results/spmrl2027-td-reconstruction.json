@@ -1,0 +1,146 @@
+[
+  {
+    "file": "spmrl/basque/train.mrg",
+    "trees": 7577,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/basque/dev.mrg",
+    "trees": 948,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/basque/test.mrg",
+    "trees": 946,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/french/train.mrg",
+    "trees": 14759,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/french/dev.mrg",
+    "trees": 1235,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/french/test.mrg",
+    "trees": 2541,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/german/train.mrg",
+    "trees": 40472,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/german/dev.mrg",
+    "trees": 5000,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/german/test.mrg",
+    "trees": 5000,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/hebrew/train.mrg",
+    "trees": 5000,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/hebrew/dev.mrg",
+    "trees": 500,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/hebrew/test.mrg",
+    "trees": 716,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/hungarian/train.mrg",
+    "trees": 8143,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/hungarian/dev.mrg",
+    "trees": 1051,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/hungarian/test.mrg",
+    "trees": 1009,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/korean/train.mrg",
+    "trees": 23010,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/korean/dev.mrg",
+    "trees": 2066,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/korean/test.mrg",
+    "trees": 2287,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/polish/train.mrg",
+    "trees": 6578,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/polish/dev.mrg",
+    "trees": 821,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/polish/test.mrg",
+    "trees": 822,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/swedish/train.mrg",
+    "trees": 4999,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/swedish/dev.mrg",
+    "trees": 494,
+    "system": "td",
+    "exact": true
+  },
+  {
+    "file": "spmrl/swedish/test.mrg",
+    "trees": 666,
+    "system": "td",
+    "exact": true
+  }
+]

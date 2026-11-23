@@ -1,37 +1,17 @@
 {
   "seed": 1111,
-  "included_mrg_files": 30,
-  "included_trees": 198832,
-  "static_reconstruction_configurations": 60,
-  "verified_tree_system_pairs": 397664,
-  "static_launch_dry_runs": 20,
-  "planned_dynamic_launch_dry_runs": {
-    "R1": 20,
-    "R2": 20,
-    "R3": 20
-  },
-  "rescored_archived_runs": 12,
-  "test_metrics_per_run": [
-    "EVALB",
-    "JP-EVALB"
+  "active_family": "spmrl",
+  "regimes": [
+    "full"
   ],
-  "cpu_smoke_tests": {
-    "feature_fixtures": "Small saved BERT, word-vector, and character models with synthetic tree inputs. One parser epoch and one POS update.",
-    "basque_td": "passed BERT/vector loading, training, decoding, predicted POS export, EVALB, JP-EVALB",
-    "basque_bu": "passed BERT/vector loading, training, decoding, predicted POS export, EVALB, JP-EVALB",
-    "french_td": "passed BERT/vector/forward-backward character LM loading, training, decoding, predicted POS export, EVALB, JP-EVALB",
-    "french_bu": "passed BERT/vector/forward-backward character LM loading, training, decoding, predicted POS export, EVALB, JP-EVALB"
-  },
-  "scope": "Model smoke checks use synthetic feature fixtures. Current full-corpus static and dynamic experiments remain pending. Archived results are labeled as prior protocols.",
-  "jp_evalb": "Updated multiset matcher from raw-text-to-constituencies",
-  "historical_spmrl_jp_scores": "All eight agree with the archived full-precision scores",
-  "historical_penn_jp_scores": "Rescored because the previous matcher collapsed repeated matching brackets",
-  "production_configuration": {
-    "epochs": 10,
-    "epoch_size": 0,
-    "seed": 1111,
-    "shift": "bare word",
-    "bert": "pretrained for all languages",
-    "charlm": "pretrained where available from Stanza"
-  }
+  "reference": "configs/spmrl2027-reference.json",
+  "matched_bu_data_files": 24,
+  "td_reconstruction_trees": 136640,
+  "td_reconstruction_exact": true,
+  "resolved_argument_alignment": "TD and BU match all recorded SPMRL reference hyperparameters.",
+  "unchanged_neural_and_bu_source_files": 4,
+  "regression_tests": 7,
+  "cpu_smoke_tests": "TD and BU one-epoch train/dev/test, both test scorers, and prediction invariance to supplied POS labels passed.",
+  "current_td_launches": 8,
+  "dynamic_oracles": "R1/R2/R3 remain planned."
 }

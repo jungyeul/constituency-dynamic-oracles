@@ -27,7 +27,10 @@ class ConstituencyProcessor(UDProcessor):
         if self._pretagged:
             self._requires = set()
         else:
-            self._requires = self.__class__.REQUIRES_DEFAULT
+            # The checkpoint determines whether POS is an input or output.
+            # Validate the shared token requirement before loading, and the
+            # legacy POS requirement once the model's scheme is known.
+            self._requires = {TOKENIZE}
 
     def _set_up_model(self, config, pipeline, device):
         # set up model
@@ -44,7 +47,12 @@ class ConstituencyProcessor(UDProcessor):
                                foundation_cache=pipeline.foundation_cache)
         self._trainer = trainer
         self._model = trainer.model
+        if config.get('bare_words') and not self._model.predicts_pos:
+            raise ValueError("Supplied-POS checkpoint cannot be used as a bare-word parser")
         self._model.eval()
+        if not self._pretagged and not self._model.predicts_pos:
+            self._requires = self.__class__.REQUIRES_DEFAULT
+            self._check_requirements()
         # batch size counted as sentences
         self._batch_size = int(config.get('batch_size', ConstituencyProcessor.DEFAULT_BATCH_SIZE))
         self._tqdm = 'tqdm' in config and config['tqdm']
@@ -58,7 +66,21 @@ class ConstituencyProcessor(UDProcessor):
     def process(self, document):
         sentences = document.sentences
 
-        if self._model.uses_xpos():
+        if self._model.predicts_pos:
+            if self._config.get('force_gold_pos'):
+                from stanza.models.constituency.canonical_bottom_up import CanonicalBUReduce
+                words = [[(w.text, w.xpos) for w in s.words] for s in sentences]
+                known = set(self._model.transitions)
+                unknown = {tag for sentence in words for _, tag in sentence
+                           if CanonicalBUReduce(tag, 1) not in known}
+                if unknown:
+                    raise ValueError(f"Gold POS absent from training action inventory: {sorted(unknown)}")
+                self._model.force_gold_pos = True
+            else:
+                # Ignore all incoming POS, even when called on a tagged document.
+                self._model.force_gold_pos = False
+                words = [[(w.text, "_") for w in s.words] for s in sentences]
+        elif self._model.uses_xpos():
             words = [[(w.text, w.xpos) for w in s.words] for s in sentences]
         else:
             words = [[(w.text, w.upos) for w in s.words] for s in sentences]
@@ -69,6 +91,11 @@ class ConstituencyProcessor(UDProcessor):
         trees = self._model.parse_tagged_words(words, self._batch_size)
         trees = unsort(trees, original_indices)
         document.set(CONSTITUENCY, trees, to_sentence=True)
+        if self._model.predicts_pos:
+            for sentence, tree in zip(sentences, trees, strict=True):
+                tags = list(tree.yield_preterminals())
+                for word, node in zip(sentence.words, tags, strict=True):
+                    word.xpos = node.label
         return document
 
     def get_constituents(self):

@@ -1,142 +1,85 @@
 # Reachability, Rollout, or Repair? Dynamic Oracles for Constituency Parsing
 
-Private experiment repository for canonical non-binary top-down (TD) and arity-specific bottom-up (BU) constituency parsing on PTB, CTB 5.1, and eight SPMRL treebanks. This paper uses **one seed, 1111**.
+The active experiments use SPMRL constituency data under one **full-data condition**, with seed **1111**, supplied sentence/token boundaries, and POS/phrase labels predicted by our canonical top-down and bottom-up parsers.
 
-| Condition | Identifier | Implementation |
+The configuration matches the running SPMRL 2027 bare-word BU experiment recorded in [configs/spmrl2027-reference.json](configs/spmrl2027-reference.json). The active model uses ten complete training-data passes, hidden size 512, batch size 30, evaluation batch size 50, AdaDelta at learning rate 1.0, cross-entropy, and locally learned word representations. A frozen zero vector satisfies Stanza's embedding interface. Input POS embeddings have dimension zero. POS and phrase labels are predicted by transitions. Development JP-EVALB F1 selects the checkpoint.
+
+| Condition | Identifier | Status |
 | --- | --- | --- |
-| Static oracle | `static` | Runnable for TD and BU |
+| Static | `static` | Executable TD and BU |
 | Reachability | `R1` | Planned |
 | Rollout | `R2` | Planned |
 | Repair | `R3` | Planned |
 
-The dynamic-oracle identifiers reserve the experiment conditions. Their algorithms and training integration remain to be implemented. An actual R1/R2/R3 launch fails before training. Dry runs display their planned configurations.
+The oracle identifiers preserve the paper's order. Actual dynamic-oracle training remains pending. The launcher prints planned R1/R2/R3 configurations with `--dry-run` and rejects an actual launch until the oracle is implemented.
 
-## Results
-
-The [Penn table](results/penn-table.md) and [SPMRL table](results/spmrl-table.md) separate current ten-pass canonical experiments from earlier baselines. The earlier Penn runs used 200 iterations of 5,000 trees. The earlier SPMRL BU parser shifted completed POS preterminals and learned its lexical representations locally. Current canonical TD/BU results are pending for every corpus. Both tables have accompanying LaTeX files for copying into the manuscript. All scores are single-seed values.
-
-Every new run receives sentence and token boundaries and predicts POS tags and constituency trees. The archived SPMRL results use these boundaries with predicted POS tags. They are kept as a prior baseline because their BU parser shifts a complete POS preterminal. The new canonical SPMRL systems use the same bare-word actions as Penn. SHIFT pushes a word. TD opens a label and then closes its children, and BU uses REDUCE(label, arity). Both parsers explicitly construct POS nodes and have a FINISH action. The local POS tagger supplies a separate stream of input features. The two [notebooks](notebooks) demonstrate these canonical algorithms.
-
-```bash
-python scripts/aggregate_results.py
-```
-
-This rebuilds the two Markdown and LaTeX tables, the score CSV, and the 80-condition experiment matrix from the archived records under `results/sources/` and completed runs under `outputs/`. The source records retain full-precision counts and the alternate archived SPMRL evaluation conditions. Pending cells have no assigned score.
-
-## Environment
-
-Use Python 3.10 or later, Java for the Penn CoreNLP evaluator, and a compatible CUDA-enabled PyTorch installation on the training server. Python 3.12 is suitable for the combined pipeline.
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-Before launching training, build EVALB using the commands in the test-scoring section. Each parser run then evaluates both test metrics automatically and the launcher updates the tables after the requested batch finishes. Use `--scorers /path/to/scorers` for an existing installation.
-
-`vendor/stanza` contains the Stanza 1.14.0 implementation with our canonical TD and BU integration and the original Stanza license. The current launchers use ten full-data passes. SPMRL uses the bundled Python JP evaluation adapter from the earlier SPMRL pipeline.
-
-## Data
-
-All 30 `.mrg` files are included for private work.
+## Full-data inputs
 
 ```text
-data/penn/PTB_3/en_ptb_{train,dev,test}.mrg
-data/penn/CTB_5.1/zh_ctb_{train,dev,test}.mrg
 data/spmrl/<language>/{train,dev,test}.mrg
 ```
 
-SPMRL languages are Basque, French, German, Hebrew, Hungarian, Korean, Polish, and Swedish. Each uses its largest available training split. Hebrew and Swedish have only the release's Train5k split, retained under `train.mrg` for this protocol. SPMRL roots are normalized to TOP using the archived preparation rule. The [data manifest](data/manifest.json) records sources, hashes, tree counts, and actual source split names. Every source sentence retained by the existing preparation pipeline is preserved, including duplicates and short trees. Penn normalization remains in its original runner.
+Languages are Basque, French, German, Hebrew, Hungarian, Korean, Polish, and Swedish. All 24 files match the active BU experiment by SHA-256. Hebrew and Swedish use their largest available release split in this single condition. They have no larger training split. The dynamic-oracle project has one condition per language. The SPMRL 2027 project's separate Train5k experiments are handled by its own queue.
 
-To regenerate the private data directory from the original local exports, choose a fresh destination.
+[data/manifest.json](data/manifest.json) records the files, counts, and provenance. Licensed corpora are included for private work. Before public release, remove licensed data from Git history or publish a clean code-only repository. Penn files and archived Penn scores are retained for future work. The current launcher selects SPMRL.
 
-```bash
-python scripts/import_data.py --penn /path/to/penn \
-  --spmrl-full /path/to/spmrl-full --spmrl-pilot /path/to/spmrl-pilot \
-  --output /path/to/new-data
-```
+## Environment
 
-The corpora remain subject to their distribution licenses. Before making this repository public, remove the licensed data from Git history or publish a clean code-only repository.
-
-## Static experiments
-
-Run from the repository root. The default schedules both parsers over Penn followed by all SPMRL languages, using seed 1111. Each run completes training and development/test evaluation before the next run starts.
+Use the same Python environment as the reference BU run when executing on devbox. The queue records its interpreter and uses an isolated frozen source snapshot for its workers. For a new environment, install a device-compatible PyTorch build and the repository requirements.
 
 ```bash
-python run.py --device cuda:0 --install-corenlp --dry-run
-python run.py --device cuda:0 --install-corenlp
+python -m pip install -r requirements.txt
 ```
 
-To run the missing canonical SPMRL baselines, select SPMRL.
+`vendor/stanza` retains the original Stanza license. Its neural model, trainer, BU actions, and parser argument defaults match the frozen SPMRL 2027 source. The canonical TD integration shares the input representation, neural composition, optimization, and scoring code.
+
+## Static TD and BU
+
+The notebooks under [notebooks](notebooks) define the traversal-specific canonical actions. SHIFT pushes a bare word. BU reduces POS and phrase nodes with `REDUCE(label, arity)`. TD uses label markers and label-free reductions, including markers for POS nodes. Both finish with an explicit FINISH action. Training inventories identify POS and phrase label roles.
+
+The default launches the eight full-data TD runs. The matching BU reruns are imported from SPMRL 2027.
 
 ```bash
-python run.py --datasets spmrl --systems td bu --device cuda:0 --dry-run
-python run.py --datasets spmrl --systems td bu --device cuda:0
+python run.py --device cuda:0 --dry-run
+python run.py --device cuda:0
 ```
 
-Select one language with `--datasets french`, or one Penn treebank with `--datasets ptb`. Use `--corenlp-home /path/to/stanford-corenlp` for an existing Penn evaluator installation. Use `--resume` for an interrupted parser run with its optimizer checkpoint, or `--evaluate-only` to regenerate exports from the development-selected model. Console logs are saved beside the seed directories.
+Use `--datasets french` to select a language and `--systems bu` to reproduce BU explicitly. `--resume` continues an interrupted parser from its optimizer checkpoint. A failure before the first checkpoint can restart with the same seed. `--evaluate-only` regenerates development/test exports from the selected checkpoint. Models, logs, manifests, and predictions belong under `outputs/static/<system>/<language>/seed_1111/`.
 
-```text
-outputs/static/<td-or-bu>/<dataset>/seed_1111/
-outputs/preprocessing/<spmrl-language>/seed_1111/
-```
+## Memory-aware devbox queue
 
-Each parser run records configuration, source and data hashes, model paths, exported trees, and scores. All new parser runs use ten full-data passes (`--epochs 10 --epoch_size 0`), hidden size 256, batch size 16, AdamW with learning rate 0.001, frozen pretrained BERT features from four layers, and pretrained word vectors. Character LMs are added where Stanza provides them. The shared settings are in [configs/experiment.json](configs/experiment.json).
+The queue waits behind the currently running SPMRL BU batch. Once its reservations are released, it schedules as many full-data TD jobs as fit on GPUs 0, 1, and 2. It accounts for active workers' remaining reserved growth and leaves 1,536 MiB headroom per GPU. Memory failures increase the reservation and retry using the saved checkpoint when available. Other failures are recorded per job.
 
-The fixed language profiles are in [configs/representations.json](configs/representations.json). Penn uses `google-bert/bert-large-cased` for English and `google-bert/bert-base-chinese` for Chinese. SPMRL uses `google-bert/bert-base-multilingual-cased` for all eight languages. The same profile is used for TD, BU, and all oracle conditions within a corpus.
-
-| Corpus or language | Character LM package |
-| --- | --- |
-| PTB | `1billion` |
-| CTB | `gigaword` |
-| Basque | Unavailable |
-| French | `newswiki` |
-| German | `newswiki` |
-| Hebrew | `oscar` |
-| Hungarian | Unavailable |
-| Korean | Unavailable |
-| Polish | `oscar` |
-| Swedish | `conll17` |
-
-Stanza's [1.14.0 model catalogue](https://raw.githubusercontent.com/stanfordnlp/stanza-resources/main/resources_1.14.0.json) provides no forward/backward character LMs for Basque, Hungarian, or Korean. Their profiles use BERT and pretrained word vectors. Available character and word-vector resources are downloaded on demand. Use `--resources-dir /path/to/stanza_resources` to select the cache. The representation JSON also accepts `pretrain_file`, `charlm_forward_file`, and `charlm_backward_file` for existing local files. Supply both character directions together. Use `--representations /path/to/profiles.json` to select another profile file.
-
-SPMRL TD and BU share one seed-specific POS tagger per language, trained on the full retained training split with 5,000 updates. Its vocabulary and selected checkpoint use only training and development data. SPMRL parser checkpoints are selected by development JP-EVALB F1. Penn retains its pretrained POS retagging protocol and selects parser checkpoints by development CoreNLP F1. These POS-tagging and development-scoring choices are fixed across oracle conditions within each corpus. Both test scorers run for every corpus.
-
-The earlier Penn checkpoints and earlier supplied-POS SPMRL checkpoints belong to prior protocols. Fresh static baselines are needed under the current configuration. The planned R1/R2/R3 conditions are documented in [oracles/README.md](oracles/README.md).
+The source is frozen at queue creation. Workers continue after the SSH session ends. Completed full-condition BU predictions and selected checkpoints are imported into this project's output layout. This import does not retrain BU. Both test scorers run for TD and imported BU. CPU scoring runs separately from GPU training so it can overlap other jobs.
 
 ```bash
-python run.py --oracle R1 --dry-run
-python run.py --oracle R2 --dry-run
-python run.py --oracle R3 --dry-run
+python scripts/queue_spmrl_td.py \
+  --reference /home/wjoh/working-dir/stanza-main-spmrl/saved_models/bare-word-v1-20261123 \
+  --output outputs/td-full-devbox-20261123 --gpus 0 1 2
 ```
 
-## Test scoring
+The default prints the plan. Add `--execute` to start the persistent queue. Its `status.json`, `events.jsonl`, `supervisor.log`, and per-job logs are stored in the queue directory. To resume its frozen manifest after a supervisor interruption, run its copied `runtime/queue_td.py` with `--manifest /path/to/manifest.json --resume`.
 
-The original Penn scores, revisions, bracket counts, and file fingerprints are saved in `results/sources/penn-static.json`. The table uses rescored records under `results/sources/penn-rescored.json` when present. Those experiments used predicted POS features and canonical POS actions, then restored reference POS tags in the exported phrase-scoring trees. The saved historical exports therefore cannot measure predicted POS accuracy. The bundled Penn exporter now additionally retains the unmodified decoded tree in `predictions/test.raw.pred.mrg`. Its `test.pred.mrg` keeps the historical reference-tag convention for phrase scoring. Gold tags are restored after decoding.
+## Evaluation and results
 
-SPMRL uses the same two exports. `predictions/test.raw.pred.mrg` retains the model's POS tags and constituency structure. `test.pred.mrg` restores reference tags for phrase scoring, following the Penn convention. New SPMRL manifests include POS metrics calculated from the raw predictions. Preterminal accuracy is separate from phrase-structure F1. Sentence and token boundaries are supplied throughout.
+Both EVALB and JP-EVALB evaluate every test tree. JP-EVALB uses the multiset matcher bundled with the reference SPMRL source. EVALB uses the bundled `COLLINS.prm`. Raw predicted POS tags are retained in `test.raw.pred.mrg`. A separate `test.pred.mrg` restores reference POS tags after decoding for phrase scoring. POS F1 is computed from raw predictions.
 
-Install the pinned scorers and evaluate completed runs on every corpus.
+Build the pinned C scorer before running the experiments.
 
 ```bash
 mkdir -p scorers
 git clone https://github.com/shlomihod/Evalb.git scorers/EVALB
 git -C scorers/EVALB checkout 00c15be0abea14f2bff03ef2007f2e0cf6f2f5a3
 make -B -C scorers/EVALB
-python scripts/score_runs.py --scorers scorers
+python scripts/score_runs.py --datasets spmrl
 python scripts/aggregate_results.py
 ```
 
-The same bundled `COLLINS.prm` distributed with JP-EVALB is used for EVALB in Penn and SPMRL. JP-EVALB runs in default alignment mode using the updated multiset matcher from the supplied SPMRL repository. It matches each repeated constituent to at most one counterpart. Its upstream revision and local changes are recorded under `support/spmrl/evaluation/UPSTREAM.json`. Both scorers must successfully evaluate every test tree. The scorer records corpus bracket totals, full-precision F1, revisions, and file fingerprints under each run's `scores/test.json`. It also reports POS F1 when raw predicted tags are available. `--datasets` and `--systems` select the same subsets as the training launcher. The table builder fills new canonical results after this scoring step.
-
-The original full-SPMRL prediction files and training records are preserved under `artifacts/prior-spmrl-bu/`. The original Penn exports are under `artifacts/penn-static/`. To regenerate both tables with the same scorers, run the archive rescoring command, followed by aggregation.
+The [SPMRL table](results/spmrl-table.md) separates the current matched TD/BU results from earlier supplied-POS BU scores. The [Penn table](results/penn-table.md) is archival. Tables have LaTeX versions. Current experiments cover 64 parser/oracle/language conditions, using one seed and one full-data regime. Training and test scoring are currently executable for the static condition.
 
 ```bash
-python scripts/rescore_archives.py --scorers scorers
-python scripts/aggregate_results.py
+python run.py --oracle R1 --dry-run
+python run.py --oracle R2 --dry-run
+python run.py --oracle R3 --dry-run
+python -m unittest discover -s tests -v
 ```
-
-The archive rescorer preserves the prior SPMRL trees with their predicted POS and writes separate reference-tag scoring copies. Both historical and new table values use the same phrase-scoring convention and updated JP matcher. The earlier score records remain available for comparison.
-
-The evaluation adapter retains its upstream provenance under `support/spmrl/evaluation/`. Raw predictions and checkpoints are stored under `outputs/` and excluded from Git. The two generated table files can be copied into the manuscript.

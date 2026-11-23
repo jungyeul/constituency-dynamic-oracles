@@ -14,6 +14,14 @@ def enabled(model):
     return model.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN
 
 
+def max_open_nodes(sentence_length, unary_limit):
+    return (sentence_length + 1) * (unary_limit + 2) + 1
+
+
+def transition_limit(sentence_length, unary_limit):
+    return sentence_length * (2 * max_open_nodes(sentence_length, unary_limit) + 1) + 2
+
+
 class CanonicalNT(Transition):
     def __init__(self, label):
         if not isinstance(label, str) or not label:
@@ -29,14 +37,21 @@ class CanonicalNT(Transition):
         if not state.empty_constituents:
             top = model.get_top_constituent(state.constituents)
             if not isinstance(top, Dummy) and top.is_leaf():
-                return False  # a bare terminal must be reduced immediately
+                return False
+            phrase_labels = getattr(model, 'args', {}).get('phrase_labels')
+            if isinstance(top, Dummy) and phrase_labels is not None and top.label[0] not in phrase_labels:
+                return False
         if self.label[0] in model.root_labels:
             return state.empty_transitions() and state.empty_constituents
         if state.num_opens == 0:
             return False
         # Generous sentence/unary-dependent inference guard. Never collapse
         # a unary chain or impose native TD's two-open closing restriction.
-        return state.num_opens < (state.sentence_length + 1) * (model.unary_limit + 2)
+        limit = max_open_nodes(state.sentence_length, model.unary_limit) - 1
+        if state.num_opens < limit:
+            return True
+        tags = getattr(model, 'tags', ())
+        return state.num_opens == limit and self.label[0] in tags
 
     def update_state(self, state, model):
         return state.word_position, state.constituents, Dummy(self.label), CanonicalNT
@@ -60,6 +75,11 @@ class CanonicalNT(Transition):
 
 class CanonicalShift(Transition):
     def is_legal(self, state, model):
+        if not state.empty_constituents:
+            marker = model.get_top_constituent(state.constituents)
+            tags = getattr(model, 'tags', None)
+            if isinstance(marker, Dummy) and tags is not None and marker.label[0] not in tags:
+                return False
         if state.num_opens == 1:
             # ROOT is the outer wrapper in the experiment data. A bare word
             # directly under ROOT would omit its POS node and could strand
@@ -107,6 +127,13 @@ class CanonicalReduce(Transition):
             return False
         if any(child.is_leaf() for child in children):
             if len(children) != 1 or not children[0].is_leaf():
+                return False
+            tags = getattr(model, 'tags', None)
+            if tags is not None and item.label[0] not in tags:
+                return False
+        else:
+            phrase_labels = getattr(model, 'args', {}).get('phrase_labels')
+            if phrase_labels is not None and item.label[0] not in phrase_labels:
                 return False
         # Closing ROOT early would strand the remaining input.
         if state.num_opens == 1 and not state.empty_word_queue():

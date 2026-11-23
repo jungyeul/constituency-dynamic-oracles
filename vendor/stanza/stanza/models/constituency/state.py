@@ -65,16 +65,13 @@ class State(namedtuple('State', ['word_queue', 'transitions', 'constituents', 'g
         from stanza.models.constituency.parse_transitions import TransitionScheme
         if model.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN:
             from stanza.models.constituency.canonical_top_down import CanonicalFinish
-            return (not self.empty_transitions()
-                    and isinstance(model.get_top_transition(self.transitions), CanonicalFinish))
-        if model.transition_scheme is TransitionScheme.CANONICAL_BOTTOM_UP:
+            if self.empty_transitions() or not isinstance(model.get_top_transition(self.transitions), CanonicalFinish):
+                return False
+        elif model.predicts_pos:
             from stanza.models.constituency.canonical_bottom_up import CanonicalBUFinish
-            return (not self.empty_transitions()
-                    and isinstance(model.get_top_transition(self.transitions), CanonicalBUFinish))
-        if model.transition_scheme is TransitionScheme.CANONICAL_IN_ORDER:
-            from stanza.models.constituency.canonical_in_order import CanonicalIOFinish
-            return (not self.empty_transitions()
-                    and isinstance(model.get_top_transition(self.transitions), CanonicalIOFinish))
+            if (self.empty_transitions()
+                    or not isinstance(model.get_top_transition(self.transitions), CanonicalBUFinish)):
+                return False
         return self.empty_word_queue() and self.has_one_constituent() and model.get_top_constituent(self.constituents).label in model.root_labels
 
     def get_tree(self, model):

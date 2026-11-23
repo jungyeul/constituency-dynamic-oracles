@@ -203,9 +203,9 @@ def get_open_nodes(trees, transition_scheme):
     Return a list of all open nodes in the given dataset.
     Depending on the parameters, may be single or compound open transitions.
     """
-    if transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP, TransitionScheme.CANONICAL_IN_ORDER):
-        from stanza.models.constituency.canonical_top_down import canonical_labels
-        return [(label,) for label in canonical_labels(trees)]
+    if transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
+        return [(x,) for x in sorted(set(Tree.get_unique_constituent_labels(trees))
+                                     | set(Tree.get_unique_tags(trees)))]
     if transition_scheme is TransitionScheme.TOP_DOWN_COMPOUND:
         return Tree.get_compound_constituents(trees)
     elif transition_scheme is TransitionScheme.IN_ORDER_COMPOUND:
@@ -232,6 +232,8 @@ def verify_transitions(trees, sequences, transition_scheme, unary_limit, reverse
             if not trans.is_legal(state, model):
                 raise RuntimeError("Tree {} of {} failed: transition {}:{} was not legal in a transition sequence:\nOriginal tree: {}\nTransitions: {}".format(tree_idx, name, idx, trans, tree, sequence))
             state = trans.apply(state, model)
+        if not state.finished(model):
+            raise RuntimeError(f"Incomplete oracle derivation for tree {tree_idx} of {name}")
         result = model.get_top_constituent(state.constituents)
         if reverse:
             result = result.reverse()

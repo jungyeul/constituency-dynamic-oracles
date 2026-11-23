@@ -41,16 +41,19 @@
       "swedish"
     ],
     "training_split": "largest available",
-    "pos_steps": 5000,
-    "checkpoint_metric": "JP-EVALB labeled F1",
-    "input": "gold sentence/token boundaries; local predicted POS",
-    "pretrained_representations": true
+    "checkpoint_metric": "JP-EVALB labeled F1 on supplied sentence/token boundaries",
+    "input": "supplied sentences and tokens, no POS input, POS and phrases predicted by transitions",
+    "pretrained_representations": false,
+    "experiment_regimes": [
+      "full"
+    ],
+    "reference_parser_design": "canonical-bu-bare-word-v1"
   },
-  "note": "All new parser runs use ten full-data passes and bare-word SHIFT. Penn and SPMRL retain their corpus-specific POS taggers and development checkpoint scorers. Archived static scores use prior protocols.",
+  "note": "Current work uses SPMRL full training only and matches the active SPMRL 2027 BU rerun. The earlier pretrained representation proposal is superseded by the explicit request to match the active BU configuration.",
   "input_condition": {
     "sentence_boundaries": "supplied",
     "tokens": "supplied",
-    "pos": "predicted",
+    "pos": "predicted by parser actions, no external tagger or input POS embeddings",
     "constituency": "predicted",
     "shift": "bare word",
     "phrase_scoring_exports": "restore reference POS after decoding, retain raw predictions separately"
@@ -66,17 +69,25 @@
   "training": {
     "epochs": 10,
     "epoch_size": 0,
-    "batch_size": 16,
-    "hidden_size": 256,
-    "optimizer": "adamw",
-    "learning_rate": 0.001,
-    "bert_hidden_layers": 4,
-    "finetune_bert": false
+    "batch_size": 30,
+    "eval_batch_size": 50,
+    "hidden_size": 512,
+    "optimizer": "adadelta",
+    "learning_rate": 1.0,
+    "tag_embedding_dim": 0,
+    "loss": "cross",
+    "multistage": false
   },
   "representations": {
-    "profiles": "configs/representations.json",
-    "bert": "pretrained for all languages",
-    "character_lm": "pretrained forward/backward where supplied by Stanza",
-    "policy": "Same representations within each language across systems and oracles"
-  }
+    "bert": null,
+    "character_lm": null,
+    "word_vectors": "frozen zero lookup required by Stanza interface",
+    "lexical_features": "trainable word embeddings",
+    "input_pos_embeddings": false,
+    "reference": "active SPMRL 2027 bare-word BU rerun"
+  },
+  "active_dataset_family": "spmrl",
+  "default_systems": [
+    "td"
+  ]
 }

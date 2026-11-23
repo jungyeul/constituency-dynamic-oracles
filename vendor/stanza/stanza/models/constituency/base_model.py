@@ -28,9 +28,6 @@ from stanza.models.constituency import transition_sequence
 from stanza.models.constituency.parse_transitions import TransitionScheme, CloseConstituent, Reduce
 from stanza.models.constituency.parse_tree import Tree
 from stanza.models.constituency.state import State
-from stanza.models.constituency.canonical_top_down import CanonicalReduce
-from stanza.models.constituency.canonical_bottom_up import CanonicalBUReduce
-from stanza.models.constituency.canonical_in_order import CanonicalIOReduce
 from stanza.models.constituency.tree_stack import TreeStack
 from stanza.server.parser_eval import ParseResult, ScoredTree
 
@@ -55,6 +52,7 @@ class BaseModel(ABC):
         self._reverse_sentence = reverse_sentence
         self._root_labels = sorted(list(root_labels))
 
+        self.force_gold_pos = False  # Explicit diagnostic only; never enabled for raw/reference.
         self.unary_limit = unary_limit
         self.transition_scheme = transition_scheme
         self.is_top_down = (self.transition_scheme is TransitionScheme.TOP_DOWN or
@@ -196,6 +194,17 @@ class BaseModel(ABC):
             states = [state._replace(gold_sequence=gold_sequence) for gold_sequence, state in zip(gold_sequences, states)]
         return states
 
+    @property
+    def predicts_pos(self):
+        return self.transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP)
+
+    def parse_words(self, word_lists, batch_size):
+        """Parse untagged terminals; POS labels are parser predictions."""
+        if not self.predicts_pos:
+            raise ValueError("Bare-word parsing requires a canonical TD or BU system")
+        return self.parse_tagged_words([[(word, "_") for word in words]
+                                        for words in word_lists], batch_size)
+
     def initial_state_from_words(self, word_lists):
         preterminal_lists = [[Tree(tag, Tree(word)) for word, tag in words]
                              for words in word_lists]
@@ -288,7 +297,7 @@ class BaseModel(ABC):
 
             if keep_constituents:
                 for t_idx, transition in enumerate(transitions):
-                    if isinstance(transition, (CloseConstituent, Reduce, CanonicalReduce, CanonicalBUReduce, CanonicalIOReduce)):
+                    if isinstance(transition, (CloseConstituent, Reduce)):
                         # constituents is a TreeStack with information on how to build the next state of the LSTM or attn
                         # constituents.value is the TreeStack node
                         # constituents.value.value is the Constituent itself (with the tree and the embedding)
@@ -406,14 +415,14 @@ class BaseModel(ABC):
                     continue
 
             transition_limit = len(state.word_queue) * 20
-            if self.transition_scheme is TransitionScheme.BOTTOM_UP:
+            if self.transition_scheme in (TransitionScheme.BOTTOM_UP, TransitionScheme.CANONICAL_BOTTOM_UP):
                 # BU uses individual unary reductions, so a valid deep tree
                 # can exceed the legacy sentence-length-only safety limit.
                 transition_limit = max(transition_limit,
                                        (2 * state.sentence_length + 1) * (self.unary_limit + 3))
-            if self.transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP, TransitionScheme.CANONICAL_IN_ORDER):
-                transition_limit = max(transition_limit,
-                    (4 * state.sentence_length + 2) * (self.unary_limit + 3) + state.sentence_length + 2)
+            if self.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN:
+                from stanza.models.constituency.canonical_top_down import transition_limit as td_transition_limit
+                transition_limit = max(transition_limit, td_transition_limit(state.sentence_length, self.unary_limit))
             if state.num_transitions >= transition_limit:
                 # too many transitions
                 # x20 is somewhat empirically chosen based on certain
@@ -449,6 +458,8 @@ class BaseModel(ABC):
         transitions = [trans for state, trans in zip(state_batch, transitions) if not state.broken]
         if len(transitions) > 0:
             new_transitions = self.push_transitions([state.transitions for state in state_batch if not state.broken], transitions)
+            # FINISH updates the transition history without pushing a tree.
+            # Other states in this batch may still be shifting or reducing.
             push_indices = [idx for idx, node in enumerate(new_constituents) if node is not None]
             updated_stacks = list(constituents)
             pushed = self.push_constituents([constituents[idx] for idx in push_indices],
@@ -504,9 +515,7 @@ class SimpleModel(BaseModel):
 
     def transform_word_to_constituent(self, state):
         word = state.get_word(state.word_position)
-        if self.transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP, TransitionScheme.CANONICAL_IN_ORDER):
-            return word.children[0]
-        return word
+        return word.children[0] if self.predicts_pos else word
 
     def dummy_constituents(self, dummy_list):
         return dummy_list

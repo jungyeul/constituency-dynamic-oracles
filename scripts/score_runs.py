@@ -49,8 +49,7 @@ def main():
     parser.add_argument('--scorers', type=Path, default=ROOT / 'scorers')
     parser.add_argument('--oracle', choices=CONFIG['oracles'], default='static')
     parser.add_argument('--systems', nargs='+', choices=('td', 'bu'), default=('td', 'bu'))
-    parser.add_argument('--datasets', nargs='+', choices=('penn', 'spmrl', 'ptb', 'ctb', *LANGUAGES),
-                        default=('penn', 'spmrl'))
+    parser.add_argument('--datasets', nargs='+', choices=('spmrl', *LANGUAGES), default=('spmrl',))
     args = parser.parse_args()
     args.runs = args.runs.expanduser().resolve()
     from nltk import Tree
@@ -65,7 +64,7 @@ def main():
                 'jp_evalb': [sys.executable, str(jp)]}
     datasets = []
     for name in args.datasets:
-        datasets.extend(('ptb', 'ctb') if name == 'penn' else LANGUAGES if name == 'spmrl' else (name,))
+        datasets.extend(LANGUAGES if name == 'spmrl' else (name,))
     scored = 0
     for system in dict.fromkeys(args.systems):
         for dataset in dict.fromkeys(datasets):
@@ -81,7 +80,7 @@ def main():
             if settings['seed'] != 1111 or settings['system'] != system:
                 raise ValueError(f'Run identity differs in {directory}')
             gold, prediction = [directory / f'predictions/test.{suffix}.mrg' for suffix in ('orig', 'pred')]
-            reference_hash = run['data']['test']['sha256'] if dataset in ('ptb', 'ctb') else settings['data']['test']
+            reference_hash = settings['data']['test']
             if digest(gold) != reference_hash:
                 raise ValueError(f'Exported references differ from the recorded test input in {directory}')
             gold_lines, predicted_lines = [file.read_text(encoding='utf-8').splitlines() for file in (gold, prediction)]

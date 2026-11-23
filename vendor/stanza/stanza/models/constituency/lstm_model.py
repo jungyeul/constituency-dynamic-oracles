@@ -271,6 +271,8 @@ class LSTMModel(BaseModel, nn.Module):
                 self.transition_hidden_size = self.transition_hidden_size + args['transition_heads'] - (self.transition_hidden_size % args['transition_heads'])
 
         self.tag_embedding_dim = self.args['tag_embedding_dim']
+        if self.predicts_pos and self.tag_embedding_dim != 0:
+            raise ValueError("CANONICAL_BOTTOM_UP requires tag_embedding_dim=0: input POS is forbidden")
         self.transition_embedding_dim = self.args['transition_embedding_dim']
         self.delta_embedding_dim = self.args['delta_embedding_dim']
 
@@ -899,13 +901,13 @@ class LSTMModel(BaseModel, nn.Module):
     def transform_word_to_constituent(self, state):
         word_node = state.get_word(state.word_position)
         tagged_word = word_node.value
-        word = (tagged_word.children[0] if self.transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP, TransitionScheme.CANONICAL_IN_ORDER)
-                else tagged_word)
-        if self.constituency_composition == ConstituencyComposition.TREE_LSTM:
+        word = tagged_word.children[0] if self.predicts_pos else tagged_word
+        if (self.constituency_composition == ConstituencyComposition.TREE_LSTM
+                or (self.predicts_pos and self.constituency_composition == ConstituencyComposition.TREE_LSTM_CX)):
             return Constituent(word, word_node.hx.view(self.num_tree_lstm_layers, self.hidden_size), self.word_zeros.view(self.num_tree_lstm_layers, self.hidden_size))
         elif self.constituency_composition == ConstituencyComposition.TREE_LSTM_CX:
             # the UNK tag will be trained thanks to occasionally dropping out tags
-            tag = tagged_word.label
+            tag = None if self.predicts_pos else word.label
             tree_hx = word_node.hx.view(self.num_tree_lstm_layers, self.hidden_size)
             tag_tensor = self.tag_tensors[self.tag_map.get(tag, UNK_ID)]
             tree_cx = self.constituent_reduce_embedding(tag_tensor)

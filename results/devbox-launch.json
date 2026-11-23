@@ -1,0 +1,25 @@
+{
+  "host": "devbox",
+  "remote_project": "/home/wjoh/working-dir/constituency-dynamic-oracles",
+  "queue": "/home/wjoh/working-dir/constituency-dynamic-oracles/outputs/td-full-devbox-20261123",
+  "live_status_file": "/home/wjoh/working-dir/constituency-dynamic-oracles/outputs/td-full-devbox-20261123/status.json",
+  "confirmed_supervisor_pid": 2289616,
+  "state_at_verification": "queued",
+  "verified_state_utc": "2026-11-23T12:58:15.460034+00:00",
+  "waiting_for": "active SPMRL BU batch to release GPU reservations",
+  "gpu_indices": [
+    0,
+    1,
+    2
+  ],
+  "td_training_jobs": 8,
+  "bu_import_and_scoring_jobs": 8,
+  "seed": 1111,
+  "experiment_regimes": [
+    "full"
+  ],
+  "independent_train5k_jobs": 0,
+  "reference_bu_batch": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/bare-word-v1-20261123",
+  "interpreter": "/home/wjoh/working-dir/stanza-main-spmrl/.venv/bin/python",
+  "server_checks": "Seven alignment regressions and a CPU-only TD train/dev/test/scoring worker passed."
+}

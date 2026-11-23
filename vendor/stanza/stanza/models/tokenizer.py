@@ -168,7 +168,7 @@ def train(args):
         lexicon=None
         dictionary=None
 
-    mwt_dict = load_mwt_dict(args['mwt_json_file'])
+    mwt_dict = load_mwt_dict(args['mwt_json_file']) or {}
     mwt_expansions = {x: y[0] for x, y in mwt_dict.items()}
 
     train_input_files = {

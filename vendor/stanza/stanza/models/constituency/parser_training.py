@@ -16,19 +16,16 @@ from stanza.models.common import utils
 from stanza.models.common.foundation_cache import FoundationCache, NoTransformerFoundationCache
 from stanza.models.common.large_margin_loss import LargeMarginInSoftmaxLoss
 from stanza.models.common.utils import sort_with_indices, unsort
-from stanza.models.constituency import error_analysis_in_order
 from stanza.models.constituency import parse_transitions
 from stanza.models.constituency import transition_sequence
 from stanza.models.constituency import tree_reader
-from stanza.models.constituency.in_order_compound_oracle import InOrderCompoundOracle
-from stanza.models.constituency.in_order_oracle import InOrderOracle
 from stanza.models.constituency.lstm_model import LSTMModel
 from stanza.models.constituency.parse_transitions import TransitionScheme
 from stanza.models.constituency.parse_tree import Tree
-from stanza.models.constituency.top_down_oracle import TopDownOracle
 from stanza.models.constituency.trainer import Trainer
-from stanza.models.constituency.utils import retag_trees, build_optimizer, build_scheduler, verify_transitions, get_open_nodes, check_constituents, check_root_labels, remove_duplicate_trees, remove_singleton_trees
-from stanza.server.parser_eval import EvaluateParser, ParseResult
+from stanza.models.constituency.utils import retag_trees, build_optimizer, build_scheduler, verify_transitions, get_open_nodes, check_constituents, check_root_labels, remove_duplicate_trees
+from stanza.server.parser_eval import ParseResult
+from score import DevEvaluator as EvaluateParser
 from stanza.utils.constituency import condense_output_layers
 from stanza.utils.get_tqdm import get_tqdm
 
@@ -52,14 +49,10 @@ def evaluate(args, model_file, retag_pipeline):
     """
     Loads the given model file and tests the eval_file treebank.
 
-    May retag the trees using retag_pipeline
-    Uses a subprocess to run the Java EvalB code
+    May retag the trees using retag_pipeline.
+    Scores with the bundled in-process JP evaluator.
     """
-    # we create the Evaluator here because otherwise the transformers
-    # library constantly complains about forking the process
-    # note that this won't help in the event of training multiple
-    # models in the same run, although since that would take hours
-    # or days, that's not a very common problem
+    # Use the same in-process JP scorer as final evaluation.
     if args['num_generate'] > 0:
         kbest = args['num_generate'] + 1
     else:
@@ -78,7 +71,7 @@ def evaluate(args, model_file, retag_pipeline):
         if args['log_shapes']:
             trainer.log_shapes()
 
-        treebank = tree_reader.read_treebank(args['eval_file'])
+        treebank = tree_reader.read_tree_file(args['eval_file'])
         tlogger.info("Read %d trees for evaluation", len(treebank))
 
         if args['limit_treebank']:
@@ -142,9 +135,9 @@ def build_trainer(args, train_trees, dev_trees, silver_trees, foundation_cache, 
     Builds a Trainer (with model) and the train_sequences and transitions for the given trees.
     """
     train_constituents = Tree.get_unique_constituent_labels(train_trees)
-    if args['transition_scheme'] in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP, TransitionScheme.CANONICAL_IN_ORDER):
-        from stanza.models.constituency.canonical_top_down import canonical_labels
-        train_constituents = canonical_labels(train_trees)
+    if args['transition_scheme'] in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
+        args['phrase_labels'] = sorted(train_constituents)
+        train_constituents = sorted(set(train_constituents) | set(Tree.get_unique_tags(train_trees)))
     tlogger.info("Unique constituents in training set: %s", train_constituents)
     if args['check_valid_states']:
         check_constituents(train_constituents, dev_trees, "dev", fail=args['strict_check_constituents'])
@@ -182,8 +175,7 @@ def build_trainer(args, train_trees, dev_trees, silver_trees, foundation_cache, 
     expanded_train_transitions = set(train_transitions + [x for trans in train_transitions for x in trans.components()])
     if args['check_valid_states']:
         parse_transitions.check_transitions(expanded_train_transitions, dev_transitions, "dev",
-                                            allow_unseen_arity=args['transition_scheme'] is TransitionScheme.BOTTOM_UP,
-                                            allow_unseen_canonical=args['transition_scheme'] in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP, TransitionScheme.CANONICAL_IN_ORDER))
+                                            allow_unseen_arity=args['transition_scheme'] in (TransitionScheme.BOTTOM_UP, TransitionScheme.CANONICAL_BOTTOM_UP))
         # theoretically could just train based on the items in the silver dataset
         parse_transitions.check_transitions(expanded_train_transitions, silver_transitions, "silver")
 
@@ -218,6 +210,11 @@ def build_trainer(args, train_trees, dev_trees, silver_trees, foundation_cache, 
 
     trainer = Trainer.build_trainer(args, train_transitions, train_constituents, tags, words, rare_words, root_labels, open_nodes, unary_limit, foundation_cache, model_load_file)
 
+    if trainer.model.transition_scheme is not args['transition_scheme']:
+        raise ValueError("Checkpoint transition scheme differs from this training run")
+    if args['transition_scheme'] in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
+        if trainer.model.tag_embedding_dim != 0:
+            raise ValueError("A bare-word checkpoint cannot contain input POS embeddings")
     trainer.log_num_words_known(words)
     # grad clipping is not saved with the rest of the model,
     # so even in the case of a model we saved,
@@ -230,13 +227,14 @@ def train(args, model_load_file, retag_pipeline):
     """
     Build a model, train it using the requested train & dev files
     """
+    if args['transition_scheme'] not in (TransitionScheme.BOTTOM_UP, TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
+        raise ValueError("The SPMRL training package supports static canonical TD and BU")
+    if args['transition_scheme'] in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
+        if retag_pipeline is not None or args['tag_embedding_dim'] != 0:
+            raise ValueError("Bare-word TD/BU require --no_retag --tag_embedding_dim 0")
     utils.log_training_args(args, tlogger)
 
-    # we create the Evaluator here because otherwise the transformers
-    # library constantly complains about forking the process
-    # note that this won't help in the event of training multiple
-    # models in the same run, although since that would take hours
-    # or days, that's not a very common problem
+    # Use the same in-process JP scorer as final evaluation.
     if args['num_generate'] > 0:
         kbest = args['num_generate'] + 1
     else:
@@ -252,19 +250,19 @@ def train(args, model_load_file, retag_pipeline):
     with EvaluateParser(kbest=kbest) as evaluator:
         utils.ensure_dir(args['save_dir'])
 
-        train_trees = tree_reader.read_treebank(args['train_file'])
+        # The joint-data preparation already normalizes labels and verifies
+        # every oracle. Native TOP nodes may have multiple children.
+        train_trees = tree_reader.read_tree_file(args['train_file'])
         tlogger.info("Read %d trees for the training set", len(train_trees))
         if args['train_remove_duplicates']:
             train_trees = remove_duplicate_trees(train_trees, "train")
-        train_trees = remove_singleton_trees(train_trees)
 
-        dev_trees = tree_reader.read_treebank(args['eval_file'])
+        dev_trees = tree_reader.read_tree_file(args['eval_file'])
         tlogger.info("Read %d trees for the dev set", len(dev_trees))
-        dev_trees = remove_duplicate_trees(dev_trees, "dev")
 
         silver_trees = []
         if args['silver_file']:
-            silver_trees = tree_reader.read_treebank(args['silver_file'])
+            silver_trees = tree_reader.read_tree_file(args['silver_file'])
             tlogger.info("Read %d trees for the silver training set", len(silver_trees))
             if args['silver_remove_duplicates']:
                 silver_trees = remove_duplicate_trees(silver_trees, "silver")
@@ -416,28 +414,8 @@ def iterate_training(args, trainer, train_trees, train_sequences, transitions, d
         if LSTMModel.uses_lattn(args):
             multistage_splits[args['epochs'] * 3 // 4] = (args['pattn_num_layers'], True)
 
-    # TODO: refactor the oracle choice into the transition scheme?
     oracle = None
-    if args['transition_scheme'] is TransitionScheme.BOTTOM_UP:
-        tlogger.info("BOTTOM_UP uses static gold sequences and teacher forcing; dynamic oracles are not enabled")
-    elif args['transition_scheme'] is TransitionScheme.CANONICAL_TOP_DOWN:
-        if args.get('oracle_frequency', 0) or args.get('oracle_forced_errors', 0) or args.get('oracle_level') != 0:
-            raise ValueError('CANONICAL_TOP_DOWN currently requires static oracle: set all oracle options to 0')
-        tlogger.info("CANONICAL_TOP_DOWN uses NT(label), bare-word SHIFT, REDUCE, FINISH and static teacher forcing")
-    elif args['transition_scheme'] is TransitionScheme.CANONICAL_BOTTOM_UP:
-        if args.get('oracle_frequency', 0) or args.get('oracle_forced_errors', 0) or args.get('oracle_level') != 0:
-            raise ValueError('CANONICAL_BOTTOM_UP currently requires static oracle: set all oracle options to 0')
-        tlogger.info("CANONICAL_BOTTOM_UP uses bare-word SHIFT, REDUCE(label, arity) including POS, FINISH and static teacher forcing")
-    elif args['transition_scheme'] is TransitionScheme.CANONICAL_IN_ORDER:
-        if args.get('oracle_frequency', 0) or args.get('oracle_forced_errors', 0) or args.get('oracle_level') != 0:
-            raise ValueError('CANONICAL_IN_ORDER currently requires static oracle: set all oracle options to 0')
-        tlogger.info("CANONICAL_IN_ORDER uses bare-word SHIFT, left-corner NT(label), generic REDUCE and FINISH; static teacher forcing, future reference")
-    elif args['transition_scheme'] is TransitionScheme.IN_ORDER:
-        oracle = InOrderOracle(trainer.root_labels, args['oracle_level'], args['additional_oracle_levels'], args['deactivated_oracle_levels'])
-    elif args['transition_scheme'] is TransitionScheme.IN_ORDER_COMPOUND:
-        oracle = InOrderCompoundOracle(trainer.root_labels, args['oracle_level'], args['additional_oracle_levels'], args['deactivated_oracle_levels'])
-    elif args['transition_scheme'] is TransitionScheme.TOP_DOWN:
-        oracle = TopDownOracle(trainer.root_labels, args['oracle_level'], args['additional_oracle_levels'], args['deactivated_oracle_levels'])
+    tlogger.info("BOTTOM_UP uses static gold sequences and teacher forcing")
 
     leftover_training_data = []
     leftover_silver_data = []
@@ -740,9 +718,7 @@ def train_model_one_batch(epoch, batch_idx, model, training_batch, transition_te
 
 def run_dev_set(model, retagged_trees, original_trees, args, evaluator=None, analyze_first_errors=False):
     """
-    This reparses a treebank and executes the CoreNLP Java EvalB code.
-
-    It only works if CoreNLP 4.3.0 or higher is in the classpath.
+    Reparse a treebank and score it with the bundled in-process JP evaluator.
     """
     tlogger.info("Processing %d trees from %s", len(retagged_trees), args['eval_file'])
     model.eval()
@@ -771,10 +747,9 @@ def run_dev_set(model, retagged_trees, original_trees, args, evaluator=None, ana
         full_results = [ParseResult(parses[0].gold, [p.predictions[0] for p in parses], None, None)
                         for parses in zip(*generated_treebanks)]
 
-    if len(full_results) < len(retagged_trees):
-        tlogger.warning("Only evaluating %d trees instead of %d", len(full_results), len(retagged_trees))
-    else:
-        full_results = [x._replace(gold=gold) for x, gold in zip(full_results, original_trees)]
+    if len(full_results) != len(retagged_trees):
+        raise RuntimeError(f"Decoded {len(full_results)} of {len(retagged_trees)} evaluation trees")
+    full_results = [x._replace(gold=gold) for x, gold in zip(full_results, original_trees, strict=True)]
 
     if args.get('mode', None) == 'predict' and args['predict_file']:
         utils.ensure_dir(args['predict_dir'], verbose=False)
@@ -789,8 +764,7 @@ def run_dev_set(model, retagged_trees, original_trees, args, evaluator=None, ana
                 raw_file = os.path.join(args['predict_dir'], args['predict_file'] + ".raw.pred.mrg")
                 with open(raw_file, 'w') as fout:
                     for result in full_results:
-                        fout.write(args['predict_format'].format(result.predictions[0].tree))
-                        fout.write("\n")
+                        fout.write(args['predict_format'].format(result.predictions[0].tree) + "\n")
             with open(pred_file, 'w') as fout:
                 for tree in full_results:
                     output_tree = tree.predictions[0].tree
@@ -825,14 +799,6 @@ def run_dev_set(model, retagged_trees, original_trees, args, evaluator=None, ana
             response = evaluator.process(full_results)
     else:
         response = evaluator.process(full_results)
-
-    if analyze_first_errors and args['transition_scheme'] is TransitionScheme.IN_ORDER:
-        errors = Counter()
-        for result in full_results:
-            first_error = error_analysis_in_order.analyze_tree(result.gold, result.predictions[0].tree)
-            errors[first_error] += 1
-        log_lines = ["%30s: %d" % (key.name, errors[key]) for key in error_analysis_in_order.FirstError]
-        tlogger.info("First error frequency:\n  %s", "\n  ".join(log_lines))
 
     kbestF1 = response.kbestF1 if response.HasField("kbestF1") else None
     return response.f1, kbestF1, response.treeF1

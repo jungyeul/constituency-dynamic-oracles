@@ -58,9 +58,9 @@ class TransitionScheme(Enum):
     # direct non-binary bottom-up: Shift, Reduce(label, arity)
     # POS preterminals are supplied by the tagger, as in the other schemes.
     BOTTOM_UP          = 7, "bu"
+    # Bare-word SHIFT; predict POS and phrases with arity-specific REDUCE.
     CANONICAL_TOP_DOWN = 8, "ctd"
     CANONICAL_BOTTOM_UP = 9, "cbu"
-    CANONICAL_IN_ORDER = 10, "cio"
 
 @functools.total_ordering
 class Transition(ABC):
@@ -153,18 +153,22 @@ class Transition(ABC):
         deserialize strings in a possibly untrusted manner when
         loading from a checkpoint
         """
-        from stanza.models.constituency.canonical_top_down import (
-            CanonicalNT, CanonicalShift, CanonicalReduce, CanonicalFinish,
-        )
-        canonical = {'CanonicalShift': CanonicalShift, 'CanonicalReduce': CanonicalReduce,
-                     'CanonicalFinish': CanonicalFinish}
-        if desc in canonical:
-            return canonical[desc]()
-        if desc.startswith('CanonicalNT(') and desc.endswith(')'):
-            return CanonicalNT(ast.literal_eval(desc[len('CanonicalNT('):-1]))
+        # Keep distinct serialized actions so archived supplied-POS models
+        # retain their original semantics.
         from stanza.models.constituency.canonical_bottom_up import (
             CanonicalBUShift, CanonicalBUReduce, CanonicalBUFinish,
         )
+        from stanza.models.constituency.canonical_top_down import (
+            CanonicalNT, CanonicalShift, CanonicalReduce, CanonicalFinish,
+        )
+        if desc == 'CanonicalShift':
+            return CanonicalShift()
+        if desc == 'CanonicalReduce':
+            return CanonicalReduce()
+        if desc == 'CanonicalFinish':
+            return CanonicalFinish()
+        if desc.startswith('CanonicalNT(') and desc.endswith(')'):
+            return CanonicalNT(ast.literal_eval(desc[len('CanonicalNT('):-1]))
         if desc == 'CanonicalBUShift':
             return CanonicalBUShift()
         if desc == 'CanonicalBUFinish':
@@ -172,15 +176,6 @@ class Transition(ABC):
         if desc.startswith('CanonicalBUReduce(') and desc.endswith(')'):
             label, arity = ast.literal_eval(desc[len('CanonicalBUReduce('):-1])
             return CanonicalBUReduce(label, arity)
-        from stanza.models.constituency.canonical_in_order import (
-            CanonicalIOShift, CanonicalIONT, CanonicalIOReduce, CanonicalIOFinish,
-        )
-        io_actions = {'CanonicalIOShift': CanonicalIOShift, 'CanonicalIOReduce': CanonicalIOReduce,
-                      'CanonicalIOFinish': CanonicalIOFinish}
-        if desc in io_actions:
-            return io_actions[desc]()
-        if desc.startswith('CanonicalIONT(') and desc.endswith(')'):
-            return CanonicalIONT(ast.literal_eval(desc[len('CanonicalIONT('):-1]))
         if desc == 'Shift':
             return Shift()
         if desc == 'CloseConstituent':
@@ -731,7 +726,7 @@ class CloseConstituent(Transition):
     def __hash__(self):
         return hash(93)
 
-def check_transitions(train_transitions, other_transitions, treebank_name, allow_unseen_arity=False, allow_unseen_canonical=False):
+def check_transitions(train_transitions, other_transitions, treebank_name, allow_unseen_arity=False):
     """
     Check that all the transitions in the other dataset are known in the train set
 
@@ -745,18 +740,13 @@ def check_transitions(train_transitions, other_transitions, treebank_name, allow
     If this is an unknown compound transition, we won't possibly get it
     right when parsing, but at least we don't need to fail
     """
+    from stanza.models.constituency.canonical_bottom_up import CanonicalBUReduce
+    reduction_types = (Reduce, CanonicalBUReduce)
     unknown_transitions = set()
     for trans in other_transitions:
         if trans not in train_transitions:
-            if allow_unseen_canonical:
-                from stanza.models.constituency.canonical_top_down import CanonicalNT
-                from stanza.models.constituency.canonical_bottom_up import CanonicalBUReduce
-                from stanza.models.constituency.canonical_in_order import CanonicalIONT
-                if isinstance(trans, (CanonicalNT, CanonicalBUReduce, CanonicalIONT)):
-                    logger.warning("Unseen canonical label/arity in %s: %s; the action inventory remains training-only", treebank_name, trans)
-                    continue
-            if allow_unseen_arity and isinstance(trans, Reduce) and any(
-                    isinstance(known, Reduce) and known.label == trans.label
+            if allow_unseen_arity and isinstance(trans, reduction_types) and any(
+                    type(known) is type(trans) and known.label == trans.label
                     for known in train_transitions):
                 logger.warning("Unseen reduction arity in %s: %s; the action inventory remains training-only", treebank_name, trans)
                 continue
