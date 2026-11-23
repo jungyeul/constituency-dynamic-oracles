@@ -48,9 +48,9 @@ Use `--datasets french` to select a language and `--systems bu` to reproduce BU 
 
 ## Memory-aware devbox queue
 
-The queue waits behind the currently running SPMRL BU batch. Once its reservations are released, it schedules as many full-data TD jobs as fit on GPUs 0, 1, and 2. It accounts for active workers' remaining reserved growth and leaves 1,536 MiB headroom per GPU. Memory failures increase the reservation and retry using the saved checkpoint when available. Other failures are recorded per job.
+The queue schedules as many full-data TD jobs as fit on GPUs 0, 1, and 2, alongside the running SPMRL BU jobs. Both supervisors use one scheduling lock and account for each other's workers' remaining reserved growth, leaving 1,536 MiB headroom per GPU. The BU supervisor is resumed through a scheduling adapter that adopts its existing workers and preserves its frozen training source and manifest. New TD workers start with a 6 GiB reservation, based on the first workers' observed peaks below 1.5 GiB. Memory failures increase the reservation and retry using the saved checkpoint when available. Other failures are recorded per job.
 
-The source is frozen at queue creation. Workers continue after the SSH session ends. Completed full-condition BU predictions and selected checkpoints are imported into this project's output layout. This import does not retrain BU. Both test scorers run for TD and imported BU. CPU scoring runs separately from GPU training so it can overlap other jobs.
+The source is frozen at queue creation. Workers continue after the SSH session ends. Each completed full-condition BU language is imported independently; its predictions and selected checkpoints are copied or linked into this project's output layout. This import does not retrain BU. Both test scorers run for TD and imported BU. BU imports require the test export and record development predictions as unavailable when the reference pipeline did not export them. CPU scoring runs separately from GPU training so it can overlap other jobs.
 
 ```bash
 python scripts/queue_spmrl_td.py \
@@ -58,7 +58,7 @@ python scripts/queue_spmrl_td.py \
   --output outputs/td-full-devbox-20261123 --gpus 0 1 2
 ```
 
-The default prints the plan. Add `--execute` to start the persistent queue. Its `status.json`, `events.jsonl`, `supervisor.log`, and per-job logs are stored in the queue directory. To resume its frozen manifest after a supervisor interruption, run its copied `runtime/queue_td.py` with `--manifest /path/to/manifest.json --resume`.
+The default prints the plan. Add `--execute` to start the persistent queue. Its `status.json`, `events.jsonl`, `supervisor.log`, and per-job logs are stored in the queue directory. The shared BU adapter records its TD peer in the BU status file. To resume the TD queue after a supervisor interruption, run its copied `runtime/queue_td.py` with `--manifest /path/to/manifest.json --resume`.
 
 ## Evaluation and results
 

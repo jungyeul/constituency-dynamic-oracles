@@ -1,4 +1,4 @@
-"""Run the full-data TD queue after the active BU batch releases its GPU reservations."""
+"""Run full-data TD jobs whenever memory fits alongside the active BU batch."""
 import argparse
 from datetime import datetime, timezone
 import fcntl
@@ -8,6 +8,10 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from runtime.gpu_reservations import SchedulingLock, account_external_reservations, reference_job
 
 MEMORY_ERRORS = ('out of memory', 'outofmemoryerror', 'cublas_status_alloc_failed', 'cudnn_status_alloc_failed')
 
@@ -52,13 +56,6 @@ def query_gpus(selected):
         if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
             usage[int(parts[0])] = (parts[1], int(parts[2]))
     return devices, usage
-
-
-def dependency_ready(file):
-    record = json.loads(file.read_text())
-    running = [entry for entry in record['jobs'].values()
-               if entry.get('status') == 'running' and alive(entry.get('pid', -1))]
-    return record.get('status') in ('complete', 'finished_with_failures') and not running
 
 
 def command_for(job, stage, manifest):
@@ -114,6 +111,7 @@ def main():
                 active[name] = dict(process=None, log=None)
             else:
                 entry['status'] = 'queued'
+    scheduling_lock = SchedulingLock(manifest.get('scheduling_lock', str(root.parent / 'spmrl-gpu-scheduling.lock')))
     state['supervisor_pid'] = os.getpid()
     save(status_file, state)
     while True:
@@ -143,12 +141,18 @@ def main():
                     entry.update(status='queued', retry_after=time.time() + 30, last_error='GPU memory retry')
                 else:
                     entry.update(status='failed', error=f'Worker exited {code}', failed_utc=now())
+        scheduling_lock.acquire()
         try:
             devices, usage = query_gpus(manifest['gpus'])
-            ready = dependency_ready(Path(manifest['bu_status']))
+            bu_state = json.loads(Path(manifest['bu_status']).read_text())
+            if manifest.get('coordinated_bu_required') and bu_state['status'] not in ('complete', 'finished_with_failures'):
+                if bu_state.get('reservation_peer') != str(status_file) or not alive(bu_state.get('supervisor_pid', -1)):
+                    raise RuntimeError('waiting for the BU supervisor to share GPU reservations')
+            account_external_reservations(devices, usage, bu_state)
         except Exception as error:
             state.update(status='waiting', waiting_reason=str(error), updated_utc=now())
             save(status_file, state)
+            scheduling_lock.release()
             time.sleep(manifest['poll_seconds'])
             continue
         for gpu in devices.values():
@@ -158,65 +162,73 @@ def main():
             gpu['available_mib'] = capacity(gpu['free_mib'], reserved, used, manifest['headroom_mib'])
             for name, value in used.items():
                 state['jobs'][name]['peak_gpu_used_mib'] = max(state['jobs'][name].get('peak_gpu_used_mib', 0), value)
-        if ready:
-            state.pop('waiting_reason', None)
-            pending = sorted((name for name, entry in state['jobs'].items() if entry['status'] == 'queued'),
-                             key=lambda name: (state['jobs'][name]['stage'] != 'scoring', jobs[name]['system'] != 'bu',
-                                               jobs[name]['training_trees']))
-            for name in pending:
-                job, entry = jobs[name], state['jobs'][name]
-                if time.time() < entry.get('retry_after', 0):
+        state.pop('waiting_reason', None)
+        pending = sorted((name for name, entry in state['jobs'].items() if entry['status'] == 'queued'),
+                         key=lambda name: (state['jobs'][name]['stage'] != 'scoring', jobs[name]['system'] != 'bu',
+                                           jobs[name]['training_trees']))
+        for name in pending:
+            job, entry = jobs[name], state['jobs'][name]
+            if job['system'] == 'bu' and entry['stage'] == 'run':
+                reference = bu_state['jobs'].get(reference_job(job), {})
+                if reference.get('status') == 'failed':
+                    entry.update(status='failed', error='Reference BU job failed')
                     continue
-                needs_gpu = job['system'] == 'td' and entry['stage'] == 'run'
-                gpu = None
-                if needs_gpu:
-                    candidates = [gpu for gpu in devices.values() if gpu['available_mib'] >= entry['reservation_mib']]
-                    if not candidates:
-                        if entry['reservation_mib'] > max(gpu['total_mib'] for gpu in devices.values()) - manifest['headroom_mib']:
-                            entry.update(status='failed', error='Memory reservation exceeds GPU capacity')
-                        else:
-                            entry['waiting_reason'] = 'waiting for free GPU memory'
-                        continue
-                    gpu = max(candidates, key=lambda item: item['available_mib'])
-                elif sum(not state['jobs'][key].get('gpu_uuid') for key in active) >= manifest['cpu_slots']:
+                if reference.get('status') != 'complete':
+                    entry['waiting_reason'] = 'waiting for this language BU reference to complete'
                     continue
-                script, arguments = command_for(job, entry['stage'], manifest)
-                attempt = entry['attempts'].get(entry['stage'], 0) + 1
-                log_file = root / 'logs' / f'{name}.{entry["stage"]}.attempt-{attempt}.log'
-                exit_file = log_file.with_suffix('.exit.json')
-                command = [manifest['python'], '-u', '-B', str(source / 'runtime/worker.py'),
-                           '--source', str(source), '--script', script, '--exit-record', str(exit_file),
-                           '--reservation-mib', str(entry['reservation_mib'] if needs_gpu else 0), '--', *arguments]
-                env = os.environ | {'CUDA_VISIBLE_DEVICES': gpu['uuid'] if gpu else '', 'OMP_NUM_THREADS': '2',
-                                    'MKL_NUM_THREADS': '2', 'PYTHONUNBUFFERED': '1', 'PYTHONDONTWRITEBYTECODE': '1'}
-                stream = log_file.open('w')
-                process = subprocess.Popen(command, cwd=source, env=env, stdin=subprocess.DEVNULL,
-                                           stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
-                active[name] = dict(process=process, log=stream)
-                entry['attempts'][entry['stage']] = attempt
-                entry.update(status='running', pid=process.pid, gpu_uuid=gpu['uuid'] if gpu else None,
-                             physical_gpu=gpu['index'] if gpu else None, log_path=str(log_file),
-                             exit_record=str(exit_file), started_stage_utc=now())
-                entry.pop('waiting_reason', None)
-                if gpu:
-                    gpu['available_mib'] -= entry['reservation_mib']
-                event = dict(time=now(), job=name, stage=entry['stage'], gpu=entry['physical_gpu'], pid=process.pid)
-                with (root / 'events.jsonl').open('a') as events:
-                    events.write(json.dumps(event) + '\n')
-                print(json.dumps(event), flush=True)
-        else:
-            state['waiting_reason'] = 'waiting behind the active SPMRL BU batch and its GPU reservations'
+            if time.time() < entry.get('retry_after', 0):
+                continue
+            needs_gpu = job['system'] == 'td' and entry['stage'] == 'run'
+            gpu = None
+            if needs_gpu:
+                candidates = [gpu for gpu in devices.values() if gpu['available_mib'] >= entry['reservation_mib']]
+                if not candidates:
+                    if entry['reservation_mib'] > max(gpu['total_mib'] for gpu in devices.values()) - manifest['headroom_mib']:
+                        entry.update(status='failed', error='Memory reservation exceeds GPU capacity')
+                    else:
+                        entry['waiting_reason'] = 'waiting for free GPU memory'
+                    continue
+                gpu = max(candidates, key=lambda item: item['available_mib'])
+            elif sum(not state['jobs'][key].get('gpu_uuid') for key in active) >= manifest['cpu_slots']:
+                continue
+            script, arguments = command_for(job, entry['stage'], manifest)
+            attempt = entry['attempts'].get(entry['stage'], 0) + 1
+            log_file = root / 'logs' / f'{name}.{entry["stage"]}.attempt-{attempt}.log'
+            exit_file = log_file.with_suffix('.exit.json')
+            command = [manifest['python'], '-u', '-B', str(source / 'runtime/worker.py'),
+                       '--source', str(source), '--script', script, '--exit-record', str(exit_file),
+                       '--reservation-mib', str(entry['reservation_mib'] if needs_gpu else 0), '--', *arguments]
+            env = os.environ | {'CUDA_VISIBLE_DEVICES': gpu['uuid'] if gpu else '', 'OMP_NUM_THREADS': '2',
+                                'MKL_NUM_THREADS': '2', 'PYTHONUNBUFFERED': '1', 'PYTHONDONTWRITEBYTECODE': '1'}
+            stream = log_file.open('w')
+            process = subprocess.Popen(command, cwd=source, env=env, stdin=subprocess.DEVNULL,
+                                       stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+            active[name] = dict(process=process, log=stream)
+            entry['attempts'][entry['stage']] = attempt
+            entry.update(status='running', pid=process.pid, gpu_uuid=gpu['uuid'] if gpu else None,
+                         physical_gpu=gpu['index'] if gpu else None, log_path=str(log_file),
+                         exit_record=str(exit_file), started_stage_utc=now())
+            entry.pop('waiting_reason', None)
+            if gpu:
+                gpu['available_mib'] -= entry['reservation_mib']
+            event = dict(time=now(), job=name, stage=entry['stage'], gpu=entry['physical_gpu'], pid=process.pid)
+            with (root / 'events.jsonl').open('a') as events:
+                events.write(json.dumps(event) + '\n')
+            print(json.dumps(event), flush=True)
         state.update(status='running' if active else 'queued', updated_utc=now(), gpus=list(devices.values()),
                      active_jobs=list(active), regimes=['full'], seed=1111)
         if all(entry['status'] in ('complete', 'failed') for entry in state['jobs'].values()):
             state['status'] = 'complete' if all(entry['status'] == 'complete' for entry in state['jobs'].values()) else 'finished_with_failures'
             state['finished_utc'] = now()
+            save(status_file, state)
+            scheduling_lock.release()
             aggregate = subprocess.run([manifest['python'], '-B', str(source / 'scripts/aggregate_results.py'),
                                         '--runs', manifest['runs'], '--output', manifest['results']], cwd=source)
             state['aggregation_exitcode'] = aggregate.returncode
             save(status_file, state)
             return
         save(status_file, state)
+        scheduling_lock.release()
         time.sleep(manifest['poll_seconds'])
 
 

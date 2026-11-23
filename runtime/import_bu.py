@@ -15,6 +15,14 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def available_splits(reference):
+    """Test exports are required; the reference pipeline may not export dev trees."""
+    if not (reference / 'test.reference.mrg').is_file():
+        raise FileNotFoundError(reference / 'test.reference.mrg')
+    return tuple(split for split in ('dev', 'test')
+                 if (reference / f'{split}.reference.mrg').is_file())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--language', required=True)
@@ -37,7 +45,8 @@ def main():
     for name in ('predictions', 'models'):
         (args.output / name).mkdir(parents=True, exist_ok=True)
     results = {}
-    for split in ('dev', 'test'):
+    exported_splits = available_splits(args.reference_run)
+    for split in exported_splits:
         gold_file = args.data / f'{split}.mrg'
         raw_file = args.reference_run / f'{split}.reference.mrg'
         gold = tree_reader.read_tree_file(str(gold_file))
@@ -67,6 +76,8 @@ def main():
                   representations=config['representations'],
                   data={split: digest(args.data / f'{split}.mrg') for split in ('train', 'dev', 'test')}),
                   results=results, reference_run=str(args.reference_run),
+                  unavailable_exports={split: 'Reference BU pipeline did not export development predictions'
+                                       for split in ('dev',) if split not in exported_splits},
                   reference_training_sha256=digest(training_file), reference_stage_sha256=digest(stage_file))
     temporary = args.output / 'run.json.tmp'
     temporary.write_text(json.dumps(record, indent=2) + '\n')

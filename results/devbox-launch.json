@@ -3,10 +3,9 @@
   "remote_project": "/home/wjoh/working-dir/constituency-dynamic-oracles",
   "queue": "/home/wjoh/working-dir/constituency-dynamic-oracles/outputs/td-full-devbox-20261123",
   "live_status_file": "/home/wjoh/working-dir/constituency-dynamic-oracles/outputs/td-full-devbox-20261123/status.json",
-  "confirmed_supervisor_pid": 2289616,
-  "state_at_verification": "queued",
-  "verified_state_utc": "2026-11-23T12:58:15.460034+00:00",
-  "waiting_for": "active SPMRL BU batch to release GPU reservations",
+  "confirmed_supervisor_pid": 2608841,
+  "state_at_verification": "running",
+  "verified_state_utc": "2026-11-23T18:04:30.758251+00:00",
   "gpu_indices": [
     0,
     1,
@@ -21,5 +20,129 @@
   "independent_train5k_jobs": 0,
   "reference_bu_batch": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/bare-word-v1-20261123",
   "interpreter": "/home/wjoh/working-dir/stanza-main-spmrl/.venv/bin/python",
-  "server_checks": "Seven alignment regressions and a CPU-only TD train/dev/test/scoring worker passed."
+  "server_checks": "Thirteen alignment, shared-memory scheduling, source-preservation, and BU-import regression checks passed. All eight TD job processes are alive; completed BU test exports import and score successfully.",
+  "running_td_jobs": [
+    {
+      "language": "basque",
+      "status": "running",
+      "physical_gpu": 2,
+      "pid": 2605457,
+      "alive": true,
+      "peak_gpu_used_mib": 1370,
+      "last_epoch": "2026-11-23 18:01:26 INFO: Starting epoch 1",
+      "log_tail": [
+        "2026-11-23 18:01:26 INFO: BOTTOM_UP uses static gold sequences and teacher forcing",
+        "2026-11-23 18:01:26 INFO: Starting epoch 1"
+      ]
+    },
+    {
+      "language": "french",
+      "status": "running",
+      "physical_gpu": 2,
+      "pid": 2607672,
+      "alive": true,
+      "peak_gpu_used_mib": 1150,
+      "last_epoch": "2026-11-23 18:04:11 INFO: Starting epoch 1",
+      "log_tail": [
+        "2026-11-23 18:04:11 INFO: BOTTOM_UP uses static gold sequences and teacher forcing",
+        "2026-11-23 18:04:11 INFO: Starting epoch 1"
+      ]
+    },
+    {
+      "language": "german",
+      "status": "running",
+      "physical_gpu": 2,
+      "pid": 2607674,
+      "alive": true,
+      "peak_gpu_used_mib": 260,
+      "last_epoch": null,
+      "log_tail": [
+        "2026-11-23 18:03:29 INFO: Verifying the transition sequences for 40472 trees",
+        "2026-11-23 18:04:24 INFO: Verifying the transition sequences for 5000 trees"
+      ]
+    },
+    {
+      "language": "hebrew",
+      "status": "running",
+      "physical_gpu": 2,
+      "pid": 2605455,
+      "alive": true,
+      "peak_gpu_used_mib": 2016,
+      "last_epoch": "2026-11-23 18:01:36 INFO: Starting epoch 1",
+      "log_tail": [
+        "2026-11-23 18:01:36 INFO: BOTTOM_UP uses static gold sequences and teacher forcing",
+        "2026-11-23 18:01:36 INFO: Starting epoch 1"
+      ]
+    },
+    {
+      "language": "hungarian",
+      "status": "running",
+      "physical_gpu": 0,
+      "pid": 2607671,
+      "alive": true,
+      "peak_gpu_used_mib": 1324,
+      "last_epoch": "2026-11-23 18:03:28 INFO: Starting epoch 1",
+      "log_tail": [
+        "2026-11-23 18:03:28 INFO: BOTTOM_UP uses static gold sequences and teacher forcing",
+        "2026-11-23 18:03:28 INFO: Starting epoch 1"
+      ]
+    },
+    {
+      "language": "korean",
+      "status": "running",
+      "physical_gpu": 0,
+      "pid": 2607673,
+      "alive": true,
+      "peak_gpu_used_mib": 1386,
+      "last_epoch": "2026-11-23 18:04:14 INFO: Starting epoch 1",
+      "log_tail": [
+        "2026-11-23 18:04:14 INFO: BOTTOM_UP uses static gold sequences and teacher forcing",
+        "2026-11-23 18:04:14 INFO: Starting epoch 1"
+      ]
+    },
+    {
+      "language": "polish",
+      "status": "running",
+      "physical_gpu": 0,
+      "pid": 2605456,
+      "alive": true,
+      "peak_gpu_used_mib": 1398,
+      "last_epoch": "2026-11-23 18:01:26 INFO: Starting epoch 1",
+      "log_tail": [
+        "2026-11-23 18:01:26 INFO: BOTTOM_UP uses static gold sequences and teacher forcing",
+        "2026-11-23 18:01:26 INFO: Starting epoch 1"
+      ]
+    },
+    {
+      "language": "swedish",
+      "status": "running",
+      "physical_gpu": 0,
+      "pid": 2605454,
+      "alive": true,
+      "peak_gpu_used_mib": 1362,
+      "last_epoch": "2026-11-23 18:01:22 INFO: Starting epoch 1",
+      "log_tail": [
+        "2026-11-23 18:01:22 INFO: BOTTOM_UP uses static gold sequences and teacher forcing",
+        "2026-11-23 18:01:22 INFO: Starting epoch 1"
+      ]
+    }
+  ],
+  "shared_bu_supervisor_pid": 2605302,
+  "preserved_active_bu_workers": [
+    {
+      "job": "full.french",
+      "pid": 2331262,
+      "alive": true,
+      "gpu": 1
+    },
+    {
+      "job": "full.german",
+      "pid": 2341593,
+      "alive": true,
+      "gpu": 2
+    }
+  ],
+  "poll_seconds": 10,
+  "headroom_mib": 1536,
+  "training_configuration_unchanged": true
 }
