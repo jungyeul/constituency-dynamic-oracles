@@ -1,27 +1,29 @@
 # Reachability, Rollout, or Repair? Dynamic Oracles for Constituency Parsing
 
-Canonical top-down (TD) and bottom-up (BU) constituency parsers share a Stanza implementation, architecture, data preparation, and optimization protocol. Experiments use the full SPMRL training condition for eight languages and seed **1111**. Sentence and token boundaries are supplied; POS and phrase labels are predicted by parser actions.
+The basic configuration uses **seed 1111**, **ten complete training-data passes**, and a shared Stanza POS pipeline. Sentence and token boundaries are supplied. A separately trained Stanza tagger provides `(word, predicted POS)` pairs; the constituency parser builds phrase structure. Upstream preprocessing and POS models are shared across approaches. Only the parsing component is trained separately.
 
-| Oracle | Identifier | Status |
-| --- | --- | --- |
-| Static | `static` | Implemented for TD and BU |
-| Reachability | `R1` | Planned |
-| Rollout | `R2` | Planned |
-| Repair | `R3` | Planned |
+## Systems and data
 
-## Data
+The custom top-down (TD) system opens phrase labels, shifts complete POS preterminals, reduces phrases, and ends with FINISH. It uses our transition implementation rather than Stanza's native TD. The matched bottom-up (BU) system is the existing arity-specific word/POS-pair baseline from the main SPMRL 2027 experiments.
+
+Full-data SPMRL covers Basque, French, German, Hebrew, Hungarian, Korean, Polish, and Swedish:
 
 ```text
 data/spmrl/<language>/{train,dev,test}.mrg
 ```
 
-Languages are Basque, French, German, Hebrew, Hungarian, Korean, Polish, and Swedish. Each uses its largest available training split. Hebrew and Swedish have no larger split than the supplied Train5k release; that split is used once in the full-data condition. Dataset sizes and preparation are recorded in [data/manifest.json](data/manifest.json).
+Hebrew and Swedish use their largest available release split, Train5k, once as the full-data condition. [data/manifest.json](data/manifest.json) records preparation and counts. Licensed data are included for private work and must be removed before public release. Penn data and results remain archival.
 
-Licensed data are included for private work and must be removed before public release. Penn data and earlier Penn results are retained as archival material; the current experiments use SPMRL.
+| Oracle | Identifier | Status |
+| --- | --- | --- |
+| Static | `static` | Implemented |
+| Reachability | `R1` | Planned |
+| Rollout | `R2` | Planned |
+| Repair | `R3` | Planned |
 
 ## Installation
 
-Install a device-compatible PyTorch build, then:
+Install a compatible PyTorch build, then:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -31,51 +33,30 @@ git -C scorers/EVALB checkout 00c15be0abea14f2bff03ef2007f2e0cf6f2f5a3
 python scripts/build_evalb.py
 ```
 
-The vendored Stanza source retains its original license. [Notebooks](notebooks) define the canonical TD and BU transitions. SHIFT pushes a bare word. BU predicts label and arity jointly; TD uses labeled markers and label-free reductions. Both construct POS and phrase nodes and end with FINISH.
+The EVALB build increases fixed buffer capacities as specified in [configs/scoring.json](configs/scoring.json), preserving scoring rules. The vendored Stanza source retains its original license.
 
-## Training
+## Shared POS and parser training
 
-[configs/experiment.json](configs/experiment.json) specifies the shared settings: ten complete training-data passes, hidden size 512, training batch size 30, evaluation batch size 50, AdaDelta with initial learning rate 1.0, and cross-entropy loss. The model learns lexical representations locally, with no BERT, pretrained character LM, external POS tagger, or input POS embeddings. A frozen zero lookup satisfies Stanza's embedding interface. Overall development JP-EVALB labeled F1 selects the model.
+Reuse the main BU tagger checkpoints, organized as `LANGUAGE/1111/pos.pt` below a shared model directory. POS taggers are not retrained for TD. The same frozen XPOS model retags training, development, and test input, matching the main BU training policy.
 
-Train both parsers on all eight languages:
-
-```bash
-python run.py --systems td bu --device cuda:0 --dry-run
-python run.py --systems td bu --device cuda:0
-```
-
-Select one configuration with `--systems td --datasets basque`. Use `--resume` for interrupted training and `--evaluate-only` to regenerate predictions from the selected model. Outputs are written under `outputs/static/<system>/<language>/seed_1111/`.
-
-## Bottom-up extension to 200 total passes
-
-Only BU is extended beyond the ten-pass baseline. The requested extension continues seed 1111 from its latest ten-pass optimizer checkpoint, up to **200 total complete passes**, including the initial ten. Training stops after **20 consecutive complete passes without a strict improvement in overall development labeled constituency F1**. Saved development history and the previous best epoch count toward patience. Optimizer and learning-rate scheduler states are retained. The original ten-pass results are preserved.
-
-Complete all ten-pass baselines before the extension phase. These commands illustrate BU for Basque:
+[configs/experiment.json](configs/experiment.json) records the shared parser settings: hidden size 512, training batch size 30, evaluation batch size 50, AdaDelta with initial learning rate 1.0, cross-entropy, 20-dimensional POS embeddings, and locally learned word representations. No BERT or pretrained character LM is used. Overall development JP-EVALB labeled constituency F1 selects the parser checkpoint.
 
 ```bash
-mkdir -p outputs/logs
-python run.py --systems bu --datasets basque --device cuda:0 \
-  2>&1 | tee outputs/logs/bu.basque.log
-python scripts/extend_spmrl.py --system bu --language basque \
-  --data data/spmrl/basque \
-  --baseline outputs/static/bu/basque/seed_1111 \
-  --baseline-log outputs/logs/bu.basque.log \
-  --output outputs/extensions200/static/bu/basque/seed_1111
+python run.py --systems td --pos-model-root /path/to/shared-pos-models --dry-run
+python run.py --systems td --pos-model-root /path/to/shared-pos-models --device cuda:0
 ```
 
-Repeat for each language using BU. Run the same extension command to resume an interrupted extension. [configs/extensions.json](configs/extensions.json) records the extension policy. Each extension writes its development history, optimizer checkpoint, selected model, and predictions to its output directory.
+These commands cover all eight languages. Select one with `--datasets basque`. Use `--resume` for an interrupted parser and `--evaluate-only` to regenerate predictions. Outputs are written under `outputs/paired/static/td/LANGUAGE/seed_1111/`. To reproduce BU training with the same POS inputs, select `--systems bu`; the reported BU scores already exist.
+
+The [notebooks](notebooks) define the traversal orders. The paired TD static oracle opens phrases only and preserves each supplied POS node at SHIFT. It exactly reconstructs all 136,640 SPMRL train/dev/test trees. The earlier bare-word experiments, which predict POS through parsing actions, are a separate archive described by `configs/bare-word.json` and `scripts/spmrl_static.py`. They are not the basic configuration. All earlier 200-pass extensions are paused.
 
 ## Evaluation and results
 
-Both EVALB and JP-EVALB score every test tree. Build EVALB with `scripts/build_evalb.py`; it increases fixed buffer capacities as specified in `configs/scoring.json`, preserving the scoring rules. The upstream bracket limit can overflow on non-binary predictions. JP-EVALB uses the bundled `jp-shared-v2` multiset matcher; EVALB uses the bundled `COLLINS.prm`. Raw predictions retain predicted POS. Separate phrase-scoring exports restore reference POS after decoding.
+Both EVALB and JP-EVALB evaluate every test tree. EVALB uses the bundled `COLLINS.prm`; JP-EVALB uses the shared multiset matcher. Raw exports retain Stanza-predicted POS. Separate phrase-scoring exports restore reference POS after parsing.
 
 ```bash
-python scripts/score_runs.py --datasets spmrl
-python scripts/aggregate_results.py
-python scripts/score_runs.py --runs outputs/extensions200 --systems bu --datasets spmrl
-python scripts/aggregate_extensions.py --runs outputs/extensions200 --output results/extensions200
+python scripts/score_runs.py --runs outputs/paired --systems td --datasets spmrl
+python scripts/aggregate_paired.py --runs outputs/paired --output results/paired
 ```
 
-The [SPMRL table](results/spmrl-table.md) distinguishes the matched TD/BU experiments from the prior supplied-POS BU baseline. The [Penn table](results/penn-table.md) is archival. Extension results are kept separately.
-
-Dynamic-oracle implementations remain pending. Their plans can be inspected with `python run.py --oracle R1 --dry-run`, substituting `R2` or `R3` as appropriate. Run the reproduction checks with `python -m unittest discover -s tests -v`.
+The [paired-input SPMRL table](results/paired/spmrl-table.md) combines new TD scores with the existing main BU results. Dashes indicate pending TD scores. Earlier [bare-word SPMRL](results/spmrl-table.md) and [Penn](results/penn-table.md) results remain separate. Run checks with `python -m unittest discover -s tests -v`. Dynamic-oracle training remains pending; inspect the planned R1/R2/R3 conditions with `python run.py --oracle R1 --dry-run` and the corresponding identifier.

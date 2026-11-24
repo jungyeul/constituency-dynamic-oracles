@@ -58,7 +58,8 @@ class BaseModel(ABC):
         self.is_top_down = (self.transition_scheme is TransitionScheme.TOP_DOWN or
                             self.transition_scheme is TransitionScheme.TOP_DOWN_UNARY or
                             self.transition_scheme is TransitionScheme.TOP_DOWN_COMPOUND or
-                            self.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN)
+                            self.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN or
+                            self.transition_scheme is TransitionScheme.CANONICAL_PAIRED_TOP_DOWN)
 
     @abstractmethod
     def initial_word_queues(self, tagged_word_lists):
@@ -420,7 +421,7 @@ class BaseModel(ABC):
                 # can exceed the legacy sentence-length-only safety limit.
                 transition_limit = max(transition_limit,
                                        (2 * state.sentence_length + 1) * (self.unary_limit + 3))
-            if self.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN:
+            if self.transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_PAIRED_TOP_DOWN):
                 from stanza.models.constituency.canonical_top_down import transition_limit as td_transition_limit
                 transition_limit = max(transition_limit, td_transition_limit(state.sentence_length, self.unary_limit))
             if state.num_transitions >= transition_limit:

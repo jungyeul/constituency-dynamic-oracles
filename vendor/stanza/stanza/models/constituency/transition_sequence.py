@@ -144,6 +144,9 @@ def build_sequence(tree, transition_scheme=TransitionScheme.TOP_DOWN_UNARY):
     """
     Turn a single tree into a list of transitions based on the TransitionScheme
     """
+    if transition_scheme is TransitionScheme.CANONICAL_PAIRED_TOP_DOWN:
+        from stanza.models.constituency.canonical_top_down import yield_canonical_paired_top_down_sequence, CanonicalFinish
+        return [*yield_canonical_paired_top_down_sequence(tree), CanonicalFinish()]
     if transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN:
         from stanza.models.constituency.canonical_top_down import yield_canonical_top_down_sequence, CanonicalFinish
         return list(yield_canonical_top_down_sequence(tree)) + [CanonicalFinish()]

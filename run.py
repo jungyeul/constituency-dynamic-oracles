@@ -18,7 +18,9 @@ def main():
     parser.add_argument('--seed', type=int, choices=(1111,), default=1111)
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--data', type=Path, default=ROOT / 'data')
-    parser.add_argument('--output', type=Path, default=ROOT / 'outputs')
+    parser.add_argument('--output', type=Path, default=ROOT / 'outputs/paired')
+    parser.add_argument('--pos-model-root', type=Path, default=ROOT / 'outputs/pos',
+                        help='Shared tagger checkpoints at LANGUAGE/1111/pos.pt')
     parser.add_argument('--scorers', type=Path, default=ROOT / 'scorers')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--resume', action='store_true')
@@ -44,9 +46,10 @@ def main():
                 print(json.dumps(dict(system=system, dataset=language, regime='full', seed=1111,
                                       oracle=args.oracle, status='planned', output=str(target))))
                 continue
-            command = [sys.executable, str(ROOT / 'scripts/spmrl_static.py'), '--system', system,
+            command = [sys.executable, str(ROOT / 'scripts/spmrl_paired.py'), '--system', system,
                        '--language', language, '--data', str(data / 'spmrl' / language),
-                       '--output', str(target), '--device', args.device]
+                       '--output', str(target), '--device', args.device,
+                       '--pos-model', str(args.pos_model_root.expanduser().resolve() / language / '1111/pos.pt')]
             for name in ('resume', 'evaluate_only', 'dry_run'):
                 if getattr(args, name):
                     command.append('--' + name.replace('_', '-'))
@@ -73,7 +76,7 @@ def main():
                                 '--scorers', str(scorers), '--systems', system, '--datasets', language],
                                cwd=ROOT, check=True)
     if not args.dry_run:
-        subprocess.run([sys.executable, str(ROOT / 'scripts/aggregate_results.py'), '--runs', str(output)],
+        subprocess.run([sys.executable, str(ROOT / 'scripts/aggregate_paired.py'), '--runs', str(output), '--output', str(ROOT/'results/paired')],
                        cwd=ROOT, check=True)
 
 

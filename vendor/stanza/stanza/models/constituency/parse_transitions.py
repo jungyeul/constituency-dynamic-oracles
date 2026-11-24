@@ -61,6 +61,7 @@ class TransitionScheme(Enum):
     # Bare-word SHIFT; predict POS and phrases with arity-specific REDUCE.
     CANONICAL_TOP_DOWN = 8, "ctd"
     CANONICAL_BOTTOM_UP = 9, "cbu"
+    CANONICAL_PAIRED_TOP_DOWN = 10, "cptd"
 
 @functools.total_ordering
 class Transition(ABC):

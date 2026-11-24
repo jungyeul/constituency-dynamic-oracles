@@ -1,8 +1,8 @@
 {
   "seed": 1111,
   "systems": {
-    "td": "CANONICAL_TOP_DOWN",
-    "bu": "CANONICAL_BOTTOM_UP"
+    "td": "CANONICAL_PAIRED_TOP_DOWN",
+    "bu": "BOTTOM_UP"
   },
   "oracles": {
     "static": {
@@ -42,20 +42,20 @@
     ],
     "training_split": "largest available",
     "checkpoint_metric": "JP-EVALB labeled F1 on supplied sentence/token boundaries",
-    "input": "supplied sentences and tokens, no POS input, POS and phrases predicted by transitions",
+    "input": "supplied sentences and tokens, with Stanza-predicted POS supplied to phrase parsing",
     "pretrained_representations": false,
     "experiment_regimes": [
       "full"
     ],
-    "reference_parser_design": "canonical-bu-bare-word-v1"
+    "reference_parser_design": "word-pos-pair-bu"
   },
-  "note": "Full-data SPMRL TD/BU use matched bare-word inputs and locally learned lexical representations. The ten-pass baseline and the optional seed-1111 extension share all non-budget settings.",
+  "note": "Basic parsing configuration: seed 1111, ten complete passes, a separate frozen Stanza POS tagger shared by TD and BU, and phrase-structure actions only.",
   "input_condition": {
     "sentence_boundaries": "supplied",
     "tokens": "supplied",
-    "pos": "predicted by parser actions, no external tagger or input POS embeddings",
+    "pos": "predicted by a separate Stanza POS tagger, supplied to the constituency parser",
     "constituency": "predicted",
-    "shift": "bare word",
+    "shift": "complete POS-tagged preterminal",
     "phrase_scoring_exports": "restore reference POS after decoding, retain raw predictions separately"
   },
   "scoring": {
@@ -74,7 +74,7 @@
     "hidden_size": 512,
     "optimizer": "adadelta",
     "learning_rate": 1.0,
-    "tag_embedding_dim": 0,
+    "tag_embedding_dim": 20,
     "loss": "cross",
     "multistage": false
   },
@@ -83,8 +83,8 @@
     "character_lm": null,
     "word_vectors": "frozen zero lookup required by Stanza interface",
     "lexical_features": "trainable word embeddings",
-    "input_pos_embeddings": false,
-    "reference": "active SPMRL 2027 bare-word BU rerun"
+    "input_pos_embeddings": true,
+    "reference": "SPMRL 2027 main word/POS-pair BU pipeline"
   },
   "active_dataset_family": "spmrl",
   "default_systems": [

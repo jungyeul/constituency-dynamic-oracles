@@ -4,6 +4,7 @@ NT predicts every nonterminal, including POS and ROOT. SHIFT pushes a bare
 word. REDUCE supplies neither label nor arity. FINISH is an explicit action.
 Stanza's Dummy objects represent the notebook's unmatched LabelMarkers;
 neural embeddings/composition are shared, but native TD actions are not used.
+The paired variant shifts supplied POS preterminals and opens phrase labels only.
 """
 from stanza.models.constituency.parse_transitions import (
     Transition, TransitionScheme, Dummy, CloseConstituent,
@@ -11,7 +12,7 @@ from stanza.models.constituency.parse_transitions import (
 
 
 def enabled(model):
-    return model.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN
+    return model.transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_PAIRED_TOP_DOWN)
 
 
 def max_open_nodes(sentence_length, unary_limit):
@@ -47,6 +48,8 @@ class CanonicalNT(Transition):
             return False
         # Generous sentence/unary-dependent inference guard. Never collapse
         # a unary chain or impose native TD's two-open closing restriction.
+        if model.transition_scheme is TransitionScheme.CANONICAL_PAIRED_TOP_DOWN:
+            return state.num_opens < max_open_nodes(state.sentence_length, model.unary_limit)
         limit = max_open_nodes(state.sentence_length, model.unary_limit) - 1
         if state.num_opens < limit:
             return True
@@ -75,6 +78,10 @@ class CanonicalNT(Transition):
 
 class CanonicalShift(Transition):
     def is_legal(self, state, model):
+        if model.transition_scheme is TransitionScheme.CANONICAL_PAIRED_TOP_DOWN:
+            return (not state.finished(model) and not state.empty_word_queue()
+                    and state.num_opens > 0 and not state.empty_constituents)
+
         if not state.empty_constituents:
             marker = model.get_top_constituent(state.constituents)
             tags = getattr(model, 'tags', None)
@@ -211,3 +218,16 @@ def canonical_labels(trees):
     for tree in trees:
         visit(tree)
     return sorted(labels)
+
+
+def yield_canonical_paired_top_down_sequence(tree):
+    """Open only phrases; SHIFT copies the externally supplied POS preterminal."""
+    if tree.is_leaf() or not tree.children:
+        raise ValueError('Paired TD requires POS-tagged terminals')
+    if tree.is_preterminal():
+        yield CanonicalShift()
+        return
+    yield CanonicalNT(tree.label)
+    for child in tree.children:
+        yield from yield_canonical_paired_top_down_sequence(child)
+    yield CanonicalReduce()

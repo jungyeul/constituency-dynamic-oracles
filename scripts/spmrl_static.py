@@ -1,4 +1,4 @@
-"""Train static canonical TD/BU with the active SPMRL 2027 full-data protocol."""
+"""Archived bare-word TD/BU protocol; current paired-input parsing uses spmrl_paired.py."""
 import argparse
 import hashlib
 import json
@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'vendor/stanza'))
 sys.path.insert(0, str(ROOT / 'support/spmrl'))
-CONFIG = json.loads((ROOT / 'configs/experiment.json').read_text())
+CONFIG = json.loads((ROOT / 'configs/bare-word.json').read_text())
 CODES = dict(basque='eu', french='fr', german='de', hebrew='he', hungarian='hu',
              korean='ko', polish='pl', swedish='sv')
 
@@ -67,7 +67,7 @@ def main():
     for name in ('data', 'output'):
         setattr(args, name, getattr(args, name).expanduser().resolve())
     signature = {split: digest(args.data / f'{split}.mrg') for split in ('train', 'dev', 'test')}
-    source_files = [Path(__file__), ROOT / 'configs/experiment.json', ROOT / 'configs/spmrl2027-reference.json',
+    source_files = [Path(__file__), ROOT / 'configs/bare-word.json', ROOT / 'configs/spmrl2027-reference.json',
                     *sorted((ROOT / 'vendor/stanza/stanza').rglob('*.py')),
                     *sorted((ROOT / 'support/spmrl').glob('*.py')),
                     *sorted((ROOT / 'support/spmrl/evaluation').glob('*.py'))]

@@ -63,7 +63,7 @@ class State(namedtuple('State', ['word_queue', 'transitions', 'constituents', 'g
 
     def finished(self, model):
         from stanza.models.constituency.parse_transitions import TransitionScheme
-        if model.transition_scheme is TransitionScheme.CANONICAL_TOP_DOWN:
+        if model.transition_scheme in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_PAIRED_TOP_DOWN):
             from stanza.models.constituency.canonical_top_down import CanonicalFinish
             if self.empty_transitions() or not isinstance(model.get_top_transition(self.transitions), CanonicalFinish):
                 return False

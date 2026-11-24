@@ -135,6 +135,8 @@ def build_trainer(args, train_trees, dev_trees, silver_trees, foundation_cache, 
     Builds a Trainer (with model) and the train_sequences and transitions for the given trees.
     """
     train_constituents = Tree.get_unique_constituent_labels(train_trees)
+    if args['transition_scheme'] is TransitionScheme.CANONICAL_PAIRED_TOP_DOWN:
+        args['phrase_labels'] = sorted(train_constituents)
     if args['transition_scheme'] in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
         args['phrase_labels'] = sorted(train_constituents)
         train_constituents = sorted(set(train_constituents) | set(Tree.get_unique_tags(train_trees)))
@@ -227,7 +229,7 @@ def train(args, model_load_file, retag_pipeline):
     """
     Build a model, train it using the requested train & dev files
     """
-    if args['transition_scheme'] not in (TransitionScheme.BOTTOM_UP, TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
+    if args['transition_scheme'] not in (TransitionScheme.BOTTOM_UP, TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP, TransitionScheme.CANONICAL_PAIRED_TOP_DOWN):
         raise ValueError("The SPMRL training package supports static canonical TD and BU")
     if args['transition_scheme'] in (TransitionScheme.CANONICAL_TOP_DOWN, TransitionScheme.CANONICAL_BOTTOM_UP):
         if retag_pipeline is not None or args['tag_embedding_dim'] != 0:
@@ -415,7 +417,7 @@ def iterate_training(args, trainer, train_trees, train_sequences, transitions, d
             multistage_splits[args['epochs'] * 3 // 4] = (args['pattn_num_layers'], True)
 
     oracle = None
-    tlogger.info("BOTTOM_UP uses static gold sequences and teacher forcing")
+    tlogger.info("Static gold transition sequences and teacher forcing")
 
     leftover_training_data = []
     leftover_silver_data = []
