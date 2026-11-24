@@ -11,7 +11,6 @@ sys.path.insert(0, str(ROOT / 'vendor/stanza'))
 sys.path.insert(0, str(ROOT / 'support/spmrl'))
 sys.path.insert(0, str(ROOT))
 from scripts.spmrl_static import commands, CONFIG
-from runtime.queue_td import capacity
 from stanza.models.constituency_parser import parse_args
 from stanza.models.constituency.base_model import SimpleModel
 from stanza.models.constituency.parse_transitions import TransitionScheme, Transition
@@ -89,10 +88,6 @@ class AlignmentTests(unittest.TestCase):
         execute(CanonicalFinish())
         self.assertTrue(state.finished(model))
         self.assertLessEqual(state.num_transitions, transition_limit(state.sentence_length, model.unary_limit))
-
-    def test_gpu_growth_reservations(self):
-        self.assertEqual(capacity(20000, {'a': 8000}, {'a': 3000}, 2000), 13000)
-        self.assertEqual(capacity(5000, {'a': 8000}, {'a': 1000}, 1500), 0)
 
     def test_full_only_scope_and_seed(self):
         self.assertEqual(CONFIG['active_dataset_family'], 'spmrl')

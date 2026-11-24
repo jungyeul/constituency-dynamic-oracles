@@ -14,3 +14,13 @@ __pycache__/
 *.log
 .env
 /jp-evalb.txt
+
+# Execution and monitoring files are kept outside the reproduction repository.
+/operations/
+/results/*launch*.json
+/scripts/queue_spmrl*.py
+/runtime/queue*.py
+/runtime/gpu_reservations.py
+/runtime/import_bu.py
+/runtime/worker.py
+/tests/test_queue_memory.py

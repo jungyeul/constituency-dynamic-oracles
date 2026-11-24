@@ -1,7 +1,5 @@
 {
   "parser_design": "canonical-bu-bare-word-v1",
-  "reference_run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/bare-word-v1-20261123",
-  "manifest_sha256": "3533588769fccc3110418faceb9a1871fb678c97238dbaa57d66c2ef94cc0654",
   "resolved_parser_arguments": {
     "epochs": 10,
     "epoch_size": 0,

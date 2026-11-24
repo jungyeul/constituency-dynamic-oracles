@@ -1,85 +1,81 @@
 # Reachability, Rollout, or Repair? Dynamic Oracles for Constituency Parsing
 
-The active experiments use SPMRL constituency data under one **full-data condition**, with seed **1111**, supplied sentence/token boundaries, and POS/phrase labels predicted by our canonical top-down and bottom-up parsers.
+Canonical top-down (TD) and bottom-up (BU) constituency parsers share a Stanza implementation, architecture, data preparation, and optimization protocol. Experiments use the full SPMRL training condition for eight languages and seed **1111**. Sentence and token boundaries are supplied; POS and phrase labels are predicted by parser actions.
 
-The configuration matches the running SPMRL 2027 bare-word BU experiment recorded in [configs/spmrl2027-reference.json](configs/spmrl2027-reference.json). The active model uses ten complete training-data passes, hidden size 512, batch size 30, evaluation batch size 50, AdaDelta at learning rate 1.0, cross-entropy, and locally learned word representations. A frozen zero vector satisfies Stanza's embedding interface. Input POS embeddings have dimension zero. POS and phrase labels are predicted by transitions. Development JP-EVALB F1 selects the checkpoint.
-
-| Condition | Identifier | Status |
+| Oracle | Identifier | Status |
 | --- | --- | --- |
-| Static | `static` | Executable TD and BU |
+| Static | `static` | Implemented for TD and BU |
 | Reachability | `R1` | Planned |
 | Rollout | `R2` | Planned |
 | Repair | `R3` | Planned |
 
-The oracle identifiers preserve the paper's order. Actual dynamic-oracle training remains pending. The launcher prints planned R1/R2/R3 configurations with `--dry-run` and rejects an actual launch until the oracle is implemented.
-
-## Full-data inputs
+## Data
 
 ```text
 data/spmrl/<language>/{train,dev,test}.mrg
 ```
 
-Languages are Basque, French, German, Hebrew, Hungarian, Korean, Polish, and Swedish. All 24 files match the active BU experiment by SHA-256. Hebrew and Swedish use their largest available release split in this single condition. They have no larger training split. The dynamic-oracle project has one condition per language. The SPMRL 2027 project's separate Train5k experiments are handled by its own queue.
+Languages are Basque, French, German, Hebrew, Hungarian, Korean, Polish, and Swedish. Each uses its largest available training split. Hebrew and Swedish have no larger split than the supplied Train5k release; that split is used once in the full-data condition. Dataset sizes and preparation are recorded in [data/manifest.json](data/manifest.json).
 
-[data/manifest.json](data/manifest.json) records the files, counts, and provenance. Licensed corpora are included for private work. Before public release, remove licensed data from Git history or publish a clean code-only repository. Penn files and archived Penn scores are retained for future work. The current launcher selects SPMRL.
+Licensed data are included for private work and must be removed before public release. Penn data and earlier Penn results are retained as archival material; the current experiments use SPMRL.
 
-## Environment
+## Installation
 
-Use the same Python environment as the reference BU run when executing on devbox. The queue records its interpreter and uses an isolated frozen source snapshot for its workers. For a new environment, install a device-compatible PyTorch build and the repository requirements.
+Install a device-compatible PyTorch build, then:
 
 ```bash
 python -m pip install -r requirements.txt
-```
-
-`vendor/stanza` retains the original Stanza license. Its neural model, trainer, BU actions, and parser argument defaults match the frozen SPMRL 2027 source. The canonical TD integration shares the input representation, neural composition, optimization, and scoring code.
-
-## Static TD and BU
-
-The notebooks under [notebooks](notebooks) define the traversal-specific canonical actions. SHIFT pushes a bare word. BU reduces POS and phrase nodes with `REDUCE(label, arity)`. TD uses label markers and label-free reductions, including markers for POS nodes. Both finish with an explicit FINISH action. Training inventories identify POS and phrase label roles.
-
-The default launches the eight full-data TD runs. The matching BU reruns are imported from SPMRL 2027.
-
-```bash
-python run.py --device cuda:0 --dry-run
-python run.py --device cuda:0
-```
-
-Use `--datasets french` to select a language and `--systems bu` to reproduce BU explicitly. `--resume` continues an interrupted parser from its optimizer checkpoint. A failure before the first checkpoint can restart with the same seed. `--evaluate-only` regenerates development/test exports from the selected checkpoint. Models, logs, manifests, and predictions belong under `outputs/static/<system>/<language>/seed_1111/`.
-
-## Memory-aware devbox queue
-
-The queue schedules as many full-data TD jobs as fit on GPUs 0, 1, and 2, alongside the running SPMRL BU jobs. Both supervisors use one scheduling lock and account for each other's workers' remaining reserved growth, leaving 1,536 MiB headroom per GPU. The BU supervisor is resumed through a scheduling adapter that adopts its existing workers and preserves its frozen training source and manifest. New TD workers start with a 6 GiB reservation, based on the first workers' observed peaks below 1.5 GiB. Memory failures increase the reservation and retry using the saved checkpoint when available. Other failures are recorded per job.
-
-The source is frozen at queue creation. Workers continue after the SSH session ends. Each completed full-condition BU language is imported independently; its predictions and selected checkpoints are copied or linked into this project's output layout. This import does not retrain BU. Both test scorers run for TD and imported BU. BU imports require the test export and record development predictions as unavailable when the reference pipeline did not export them. CPU scoring runs separately from GPU training so it can overlap other jobs.
-
-```bash
-python scripts/queue_spmrl_td.py \
-  --reference /home/wjoh/working-dir/stanza-main-spmrl/saved_models/bare-word-v1-20261123 \
-  --output outputs/td-full-devbox-20261123 --gpus 0 1 2
-```
-
-The default prints the plan. Add `--execute` to start the persistent queue. Its `status.json`, `events.jsonl`, `supervisor.log`, and per-job logs are stored in the queue directory. The shared BU adapter records its TD peer in the BU status file. To resume the TD queue after a supervisor interruption, run its copied `runtime/queue_td.py` with `--manifest /path/to/manifest.json --resume`.
-
-## Evaluation and results
-
-Both EVALB and JP-EVALB evaluate every test tree. JP-EVALB uses the multiset matcher bundled with the reference SPMRL source. EVALB uses the bundled `COLLINS.prm`. Raw predicted POS tags are retained in `test.raw.pred.mrg`. A separate `test.pred.mrg` restores reference POS tags after decoding for phrase scoring. POS F1 is computed from raw predictions.
-
-Build the pinned C scorer before running the experiments.
-
-```bash
 mkdir -p scorers
 git clone https://github.com/shlomihod/Evalb.git scorers/EVALB
 git -C scorers/EVALB checkout 00c15be0abea14f2bff03ef2007f2e0cf6f2f5a3
-make -B -C scorers/EVALB
-python scripts/score_runs.py --datasets spmrl
-python scripts/aggregate_results.py
+python scripts/build_evalb.py
 ```
 
-The [SPMRL table](results/spmrl-table.md) separates the current matched TD/BU results from earlier supplied-POS BU scores. The [Penn table](results/penn-table.md) is archival. Tables have LaTeX versions. Current experiments cover 64 parser/oracle/language conditions, using one seed and one full-data regime. Training and test scoring are currently executable for the static condition.
+The vendored Stanza source retains its original license. [Notebooks](notebooks) define the canonical TD and BU transitions. SHIFT pushes a bare word. BU predicts label and arity jointly; TD uses labeled markers and label-free reductions. Both construct POS and phrase nodes and end with FINISH.
+
+## Training
+
+[configs/experiment.json](configs/experiment.json) specifies the shared settings: ten complete training-data passes, hidden size 512, training batch size 30, evaluation batch size 50, AdaDelta with initial learning rate 1.0, and cross-entropy loss. The model learns lexical representations locally, with no BERT, pretrained character LM, external POS tagger, or input POS embeddings. A frozen zero lookup satisfies Stanza's embedding interface. Overall development JP-EVALB labeled F1 selects the model.
+
+Train both parsers on all eight languages:
 
 ```bash
-python run.py --oracle R1 --dry-run
-python run.py --oracle R2 --dry-run
-python run.py --oracle R3 --dry-run
-python -m unittest discover -s tests -v
+python run.py --systems td bu --device cuda:0 --dry-run
+python run.py --systems td bu --device cuda:0
 ```
+
+Select one configuration with `--systems td --datasets basque`. Use `--resume` for interrupted training and `--evaluate-only` to regenerate predictions from the selected model. Outputs are written under `outputs/static/<system>/<language>/seed_1111/`.
+
+## Optional extension to 200 total passes
+
+The requested extension continues seed 1111 from its latest ten-pass optimizer checkpoint, up to **200 total complete passes**, including the initial ten. Training stops after **20 consecutive complete passes without a strict improvement in overall development labeled constituency F1**. Saved development history and the previous best epoch count toward patience. Optimizer and learning-rate scheduler states are retained. The original ten-pass results are preserved.
+
+Complete all ten-pass baselines before the extension phase. These commands illustrate one configuration, TD for Basque:
+
+```bash
+mkdir -p outputs/logs
+python run.py --systems td --datasets basque --device cuda:0 \
+  2>&1 | tee outputs/logs/td.basque.log
+python scripts/extend_spmrl.py --system td --language basque \
+  --data data/spmrl/basque \
+  --baseline outputs/static/td/basque/seed_1111 \
+  --baseline-log outputs/logs/td.basque.log \
+  --output outputs/extensions200/static/td/basque/seed_1111
+```
+
+Use the corresponding parser and language for each configuration. Run the same extension command to resume an interrupted extension. [configs/extensions.json](configs/extensions.json) records the extension policy. Each extension writes its development history, optimizer checkpoint, selected model, and predictions to its output directory.
+
+## Evaluation and results
+
+Both EVALB and JP-EVALB score every test tree. Build EVALB with `scripts/build_evalb.py`; it increases fixed buffer capacities as specified in `configs/scoring.json`, preserving the scoring rules. The upstream bracket limit can overflow on non-binary predictions. JP-EVALB uses the bundled `jp-shared-v2` multiset matcher; EVALB uses the bundled `COLLINS.prm`. Raw predictions retain predicted POS. Separate phrase-scoring exports restore reference POS after decoding.
+
+```bash
+python scripts/score_runs.py --datasets spmrl
+python scripts/aggregate_results.py
+python scripts/score_runs.py --runs outputs/extensions200 --datasets spmrl
+python scripts/aggregate_extensions.py --runs outputs/extensions200 --output results/extensions200
+```
+
+The [SPMRL table](results/spmrl-table.md) distinguishes the matched TD/BU experiments from the prior supplied-POS BU baseline. The [Penn table](results/penn-table.md) is archival. Extension results are kept separately.
+
+Dynamic-oracle implementations remain pending. Their plans can be inspected with `python run.py --oracle R1 --dry-run`, substituting `R2` or `R3` as appropriate. Run the reproduction checks with `python -m unittest discover -s tests -v`.

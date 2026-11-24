@@ -104,6 +104,9 @@ def main():
                           scorer_revisions=REVISIONS, parameter_sha256=digest(params),
                           jp_evalb_sha256=digest(jp), jp_evalb_protocol='jp-shared-v2 multiset matching',
                           jp_evalb_provenance=json.loads((jp.parent / 'UPSTREAM.json').read_text()), scores=scores)
+            build_info = tools / 'EVALB/build-info.json'
+            if build_info.is_file():
+                record['evalb_build'] = json.loads(build_info.read_text())
             raw = directory / 'predictions/test.raw.pred.mrg'
             if raw.exists():
                 raw_trees = [Tree.fromstring(line) for line in raw.read_text(encoding='utf-8').splitlines()]

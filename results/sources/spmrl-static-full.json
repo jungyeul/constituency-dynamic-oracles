@@ -8,7 +8,7 @@
   "data": {
     "full": {
       "basque": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/full/basque/1111",
+        "run": "1111",
         "training_trees": 7577,
         "best_epoch": 7,
         "max_arity": 23,
@@ -251,7 +251,7 @@
         }
       },
       "french": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/full/french/1111",
+        "run": "1111",
         "training_trees": 14759,
         "best_epoch": 10,
         "max_arity": 34,
@@ -494,7 +494,7 @@
         }
       },
       "german": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/full/german/1111",
+        "run": "1111",
         "training_trees": 40472,
         "best_epoch": 10,
         "max_arity": 54,
@@ -737,7 +737,7 @@
         }
       },
       "hebrew": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/hebrew/1111",
+        "run": "1111",
         "training_trees": 5000,
         "best_epoch": 9,
         "max_arity": 48,
@@ -980,7 +980,7 @@
         }
       },
       "hungarian": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/full/hungarian/1111",
+        "run": "1111",
         "training_trees": 8143,
         "best_epoch": 10,
         "max_arity": 45,
@@ -1223,7 +1223,7 @@
         }
       },
       "korean": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/full/korean/1111",
+        "run": "1111",
         "training_trees": 23010,
         "best_epoch": 9,
         "max_arity": 23,
@@ -1466,7 +1466,7 @@
         }
       },
       "polish": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/full/polish/1111",
+        "run": "1111",
         "training_trees": 6578,
         "best_epoch": 8,
         "max_arity": 13,
@@ -1709,7 +1709,7 @@
         }
       },
       "swedish": {
-        "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/swedish/1111",
+        "run": "1111",
         "training_trees": 4999,
         "best_epoch": 9,
         "max_arity": 31,

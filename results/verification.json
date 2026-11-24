@@ -10,8 +10,8 @@
   "td_reconstruction_exact": true,
   "resolved_argument_alignment": "TD and BU match all recorded SPMRL reference hyperparameters.",
   "unchanged_neural_and_bu_source_files": 4,
-  "regression_tests": 7,
-  "cpu_smoke_tests": "TD and BU one-epoch train/dev/test, both test scorers, and prediction invariance to supplied POS labels passed.",
-  "current_td_launches": 8,
-  "dynamic_oracles": "R1/R2/R3 remain planned."
+  "regression_tests": 14,
+  "cpu_smoke_tests": "TD and BU optimizer/scheduler continuation from ten to eleven total passes passed. The reproduction command stopped a synthetic continuation after exactly twenty nonimproving passes, retaining the saved development best.",
+  "dynamic_oracles": "R1/R2/R3 remain planned.",
+  "scoring_build": "configs/scoring.json"
 }

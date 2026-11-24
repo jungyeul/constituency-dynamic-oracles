@@ -1,14 +1,9 @@
 {
-  "command": "train",
   "train_split": "train",
-  "work": "/home/wjoh/working-dir/stanza-main-spmrl/prepared-full",
-  "device": "cuda:0",
-  "resume": true,
   "tokenizer_steps": 5000,
   "pos_steps": 5000,
   "parser_epochs": 10,
   "language": "polish",
-  "run": "/home/wjoh/working-dir/stanza-main-spmrl/saved_models/full/polish/1111",
   "seed": 1111,
   "evaluation": "jp-shared-v2",
   "evaluation_sources": {

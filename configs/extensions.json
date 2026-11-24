@@ -1,0 +1,12 @@
+{
+  "seed": 1111,
+  "dataset_family": "spmrl",
+  "regime": "full",
+  "systems": ["td", "bu"],
+  "total_pass_cap": 200,
+  "patience": 20,
+  "metric": "overall development labeled constituency F1 (JP-EVALB)",
+  "improvement": "strictly greater than the saved best score",
+  "resume": "latest saved training checkpoint including optimizer and scheduler",
+  "initial_phase": "all requested ten-pass TD and BU runs complete before any extension starts"
+}

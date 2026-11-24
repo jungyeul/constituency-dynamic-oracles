@@ -1,0 +1,13 @@
+{
+  "evalb_revision": "00c15be0abea14f2bff03ef2007f2e0cf6f2f5a3",
+  "evalb_buffer_limits": {
+    "MAX_SENT_LEN": 100000,
+    "MAX_WORD_IN_SENT": 1024,
+    "MAX_BRACKET_IN_SENT": 4096,
+    "MAX_WORD_LEN": 1024,
+    "MAX_LABEL_LEN": 256,
+    "MAX_QUOTE_TERM": 256
+  },
+  "parameters": "support/spmrl/evaluation/COLLINS.prm",
+  "jp_evalb_protocol": "jp-shared-v2 multiset matching"
+}

@@ -49,7 +49,7 @@
     ],
     "reference_parser_design": "canonical-bu-bare-word-v1"
   },
-  "note": "Current work uses SPMRL full training only and matches the active SPMRL 2027 BU rerun. The earlier pretrained representation proposal is superseded by the explicit request to match the active BU configuration.",
+  "note": "Full-data SPMRL TD/BU use matched bare-word inputs and locally learned lexical representations. The ten-pass baseline and the optional seed-1111 extension share all non-budget settings.",
   "input_condition": {
     "sentence_boundaries": "supplied",
     "tokens": "supplied",
