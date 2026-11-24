@@ -43,13 +43,13 @@
     "training_split": "largest available",
     "checkpoint_metric": "JP-EVALB labeled F1 on supplied sentence/token boundaries",
     "input": "supplied sentences and tokens, with Stanza-predicted POS supplied to phrase parsing",
-    "pretrained_representations": false,
+    "pretrained_representations": true,
     "experiment_regimes": [
       "full"
     ],
     "reference_parser_design": "word-pos-pair-bu"
   },
-  "note": "Basic parsing configuration: seed 1111, ten complete passes, a separate frozen Stanza POS tagger shared by TD and BU, and phrase-structure actions only.",
+  "note": "Pretrained protocol aligned with the discontinuous constituency study. One corpus-specific seed-1111 frozen Stanza XPOS model supplies cached train/dev/test inputs to both parsers. Each parser trains for ten full passes.",
   "input_condition": {
     "sentence_boundaries": "supplied",
     "tokens": "supplied",
@@ -69,25 +69,160 @@
   "training": {
     "epochs": 10,
     "epoch_size": 0,
-    "batch_size": 30,
-    "eval_batch_size": 50,
+    "batch_size": 16,
+    "eval_batch_size": 16,
     "hidden_size": 512,
-    "optimizer": "adadelta",
-    "learning_rate": 1.0,
+    "optimizer": "adamw",
+    "learning_rate": 0.001,
     "tag_embedding_dim": 20,
-    "loss": "cross",
-    "multistage": false
+    "loss": "cross_entropy_mean_per_action",
+    "multistage": false,
+    "num_lstm_layers": 2,
+    "num_tree_lstm_layers": 1,
+    "pattn_num_layers": 0,
+    "lattn_d_proj": 0,
+    "transformer_learning_rate": 2e-05,
+    "weight_decay": 0.0,
+    "gradient_clip_norm": 5.0,
+    "learning_rate_schedule": "constant",
+    "delta_embedding_dim": 100,
+    "selection": "highest overall development labeled phrase F1, earliest tie",
+    "frozen_transformer_dtype": "bfloat16",
+    "trainable_dtype": "float32",
+    "extensions": false
   },
   "representations": {
-    "bert": null,
-    "character_lm": null,
-    "word_vectors": "frozen zero lookup required by Stanza interface",
-    "lexical_features": "trainable word embeddings",
-    "input_pos_embeddings": true,
-    "reference": "SPMRL 2027 main word/POS-pair BU pipeline"
+    "word_vectors": "Stanza conll17, frozen",
+    "character_lm": "Stanza forward/backward frozen models where released; absent for Basque, Hungarian and Korean",
+    "pos_transformer": "frozen language transformer",
+    "parser_transformer": "frozen BF16 base with FP32 trainable LoRA adapters",
+    "parser_transformer_layers": 4,
+    "lora": {
+      "rank": 64,
+      "alpha": 128,
+      "dropout": 0.1,
+      "targets": [
+        "query",
+        "value",
+        "output.dense",
+        "intermediate.dense"
+      ],
+      "modules_to_save": []
+    },
+    "input_pos_embeddings": true
   },
   "active_dataset_family": "spmrl",
   "default_systems": [
+    "bu",
     "td"
-  ]
+  ],
+  "pos_training": {
+    "seed": 1111,
+    "max_steps": 50000,
+    "eval_interval": 100,
+    "max_steps_before_stop": 3000,
+    "optimizer": "adam",
+    "second_optimizer": "amsgrad",
+    "learning_rate": 0.003,
+    "beta2": 0.95,
+    "eps": 1e-06,
+    "gradient_clip_norm": 1.0,
+    "batch_size": 64,
+    "augment_nopunct": 0,
+    "selection": "development XPOS accuracy, earliest best tie",
+    "training_predictions": "in-sample predictions of the final frozen full-training-split tagger",
+    "inference_labels": "all gold labels masked",
+    "ten_pass_cap": false,
+    "hidden_dim": 200,
+    "num_layers": 2,
+    "word_emb_dim": 75,
+    "char_emb_dim": 100,
+    "char_hidden_dim": 400,
+    "dropout": 0.5,
+    "word_dropout": 0.33,
+    "transformer_finetuning": false
+  },
+  "language_resources": {
+    "basque": {
+      "code": "eu",
+      "pretrain": "conll17",
+      "charlm": null,
+      "pos_transformer": "google-bert/bert-base-multilingual-cased",
+      "parser_transformer": "google-bert/bert-base-multilingual-cased",
+      "transformer_policy": "Stanza preferred language model; explicit multilingual BERT fallback where Stanza lists none",
+      "pos_transformer_revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8",
+      "parser_transformer_revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8"
+    },
+    "french": {
+      "code": "fr",
+      "pretrain": "conll17",
+      "charlm": "newswiki",
+      "pos_transformer": "camembert/camembert-large",
+      "parser_transformer": "camembert/camembert-large",
+      "transformer_policy": "Stanza language/task comparison choice",
+      "pos_transformer_revision": "c6e4955c7654931d38dd1b103e8a83fc69e46b53",
+      "parser_transformer_revision": "c6e4955c7654931d38dd1b103e8a83fc69e46b53"
+    },
+    "german": {
+      "code": "de",
+      "pretrain": "conll17",
+      "charlm": "newswiki",
+      "pos_transformer": "german-nlp-group/electra-base-german-uncased",
+      "parser_transformer": "FacebookAI/xlm-roberta-large",
+      "transformer_policy": "Stanza language/task comparison choice",
+      "pos_transformer_revision": "16e66fe6c6d52b459b7de7330bc9db2c62f3620d",
+      "parser_transformer_revision": "c23d21b0620b635a76227c604d44e43a9f0ee389"
+    },
+    "hebrew": {
+      "code": "he",
+      "pretrain": "conll17",
+      "charlm": "oscar",
+      "pos_transformer": "imvladikon/alephbertgimmel-base-512",
+      "parser_transformer": "imvladikon/alephbertgimmel-base-512",
+      "transformer_policy": "Stanza language/task comparison choice",
+      "pos_transformer_revision": "ba3d1bb01758dc1db3aa1e9e4077f033771fc891",
+      "parser_transformer_revision": "ba3d1bb01758dc1db3aa1e9e4077f033771fc891"
+    },
+    "hungarian": {
+      "code": "hu",
+      "pretrain": "conll17",
+      "charlm": null,
+      "pos_transformer": "google-bert/bert-base-multilingual-cased",
+      "parser_transformer": "google-bert/bert-base-multilingual-cased",
+      "transformer_policy": "Stanza preferred language model; explicit multilingual BERT fallback where Stanza lists none",
+      "pos_transformer_revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8",
+      "parser_transformer_revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8"
+    },
+    "korean": {
+      "code": "ko",
+      "pretrain": "conll17",
+      "charlm": null,
+      "pos_transformer": "google-bert/bert-base-multilingual-cased",
+      "parser_transformer": "google-bert/bert-base-multilingual-cased",
+      "transformer_policy": "Stanza preferred language model; explicit multilingual BERT fallback where Stanza lists none",
+      "pos_transformer_revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8",
+      "parser_transformer_revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8"
+    },
+    "polish": {
+      "code": "pl",
+      "pretrain": "conll17",
+      "charlm": "oscar",
+      "pos_transformer": "allegro/herbert-base-cased",
+      "parser_transformer": "allegro/herbert-base-cased",
+      "transformer_policy": "Stanza language/task comparison choice",
+      "pos_transformer_revision": "50e33e0567be0c0b313832314c586e3df0dc2297",
+      "parser_transformer_revision": "50e33e0567be0c0b313832314c586e3df0dc2297"
+    },
+    "swedish": {
+      "code": "sv",
+      "pretrain": "conll17",
+      "charlm": "conll17",
+      "pos_transformer": "KBLab/bert-base-swedish-cased",
+      "parser_transformer": "KBLab/bert-base-swedish-cased",
+      "transformer_policy": "Stanza language/task comparison choice",
+      "pos_transformer_revision": "ce7c3424687f042f1320e0528293d492c82918c4",
+      "parser_transformer_revision": "ce7c3424687f042f1320e0528293d492c82918c4"
+    }
+  },
+  "stanza_resources_version": "1.14.0"
 }

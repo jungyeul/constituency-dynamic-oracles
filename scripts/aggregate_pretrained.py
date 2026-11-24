@@ -1,0 +1,36 @@
+"""Report only completed, matched pretrained TD/BU runs, without legacy scores."""
+import argparse
+from pathlib import Path
+from pretrained_common import LANGUAGES, ROOT, read
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runs', type=Path, default=ROOT / 'outputs/pretrained')
+    parser.add_argument('--output', type=Path, default=ROOT / 'results/pretrained/spmrl-table.md')
+    args = parser.parse_args()
+    rows = ['# Pretrained SPMRL full-data static baselines', '',
+        'Seed 1111; ten full parser passes; one frozen corpus-specific Stanza XPOS model shared by TD/BU. Scores are labeled test F1. Dashes indicate pending retraining; no legacy results are substituted.', '',
+        '| Language | BU EVALB | BU JP-EVALB | TD EVALB | TD JP-EVALB |',
+        '| --- | ---: | ---: | ---: | ---: |']
+    for language in LANGUAGES:
+        scores, signatures = [], []
+        for system in ('bu', 'td'):
+            folder = args.runs / 'static' / system / language / 'seed_1111'
+            if (folder / 'run.json').exists() and read(folder / 'run.json')['status'] == 'complete' and (folder / 'scores/test.json').exists():
+                run, metrics = read(folder / 'run.json'), read(folder / 'scores/test.json')
+                if run['settings']['smoke'] or run['settings']['protocol'] != 'pretrained-paired-v1':
+                    raise ValueError('Not a full pretrained run')
+                signatures.append(run['settings']['pos_ready_sha256'])
+                scores += [f"{metrics['scores'][key]['f1_percent']:.2f}" for key in ('evalb', 'jp_evalb')]
+            else:
+                scores += ['—', '—']
+        if len(set(signatures)) > 1:
+            raise ValueError('TD and BU used different POS inputs')
+        rows.append('| ' + ' | '.join([language.capitalize(), *scores]) + ' |')
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text('\n'.join(rows) + '\n')
+
+
+if __name__ == '__main__':
+    main()

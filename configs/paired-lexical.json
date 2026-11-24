@@ -1,0 +1,93 @@
+{
+  "seed": 1111,
+  "systems": {
+    "td": "CANONICAL_PAIRED_TOP_DOWN",
+    "bu": "BOTTOM_UP"
+  },
+  "oracles": {
+    "static": {
+      "name": "Static",
+      "status": "implemented"
+    },
+    "R1": {
+      "name": "Reachability",
+      "status": "planned"
+    },
+    "R2": {
+      "name": "Rollout",
+      "status": "planned"
+    },
+    "R3": {
+      "name": "Repair",
+      "status": "planned"
+    }
+  },
+  "penn": {
+    "datasets": [
+      "ptb",
+      "ctb"
+    ],
+    "checkpoint_metric": "CoreNLP labeled F1"
+  },
+  "spmrl": {
+    "languages": [
+      "basque",
+      "french",
+      "german",
+      "hebrew",
+      "hungarian",
+      "korean",
+      "polish",
+      "swedish"
+    ],
+    "training_split": "largest available",
+    "checkpoint_metric": "JP-EVALB labeled F1 on supplied sentence/token boundaries",
+    "input": "supplied sentences and tokens, with Stanza-predicted POS supplied to phrase parsing",
+    "pretrained_representations": false,
+    "experiment_regimes": [
+      "full"
+    ],
+    "reference_parser_design": "word-pos-pair-bu"
+  },
+  "note": "Basic parsing configuration: seed 1111, ten complete passes, a separate frozen Stanza POS tagger shared by TD and BU, and phrase-structure actions only.",
+  "input_condition": {
+    "sentence_boundaries": "supplied",
+    "tokens": "supplied",
+    "pos": "predicted by a separate Stanza POS tagger, supplied to the constituency parser",
+    "constituency": "predicted",
+    "shift": "complete POS-tagged preterminal",
+    "phrase_scoring_exports": "restore reference POS after decoding, retain raw predictions separately"
+  },
+  "scoring": {
+    "test": [
+      "EVALB",
+      "JP-EVALB"
+    ],
+    "jp_evalb": "bundled jp-shared-v2 multiset matcher",
+    "evalb_parameters": "support/spmrl/evaluation/COLLINS.prm"
+  },
+  "training": {
+    "epochs": 10,
+    "epoch_size": 0,
+    "batch_size": 30,
+    "eval_batch_size": 50,
+    "hidden_size": 512,
+    "optimizer": "adadelta",
+    "learning_rate": 1.0,
+    "tag_embedding_dim": 20,
+    "loss": "cross",
+    "multistage": false
+  },
+  "representations": {
+    "bert": null,
+    "character_lm": null,
+    "word_vectors": "frozen zero lookup required by Stanza interface",
+    "lexical_features": "trainable word embeddings",
+    "input_pos_embeddings": true,
+    "reference": "SPMRL 2027 main word/POS-pair BU pipeline"
+  },
+  "active_dataset_family": "spmrl",
+  "default_systems": [
+    "td"
+  ]
+}

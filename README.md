@@ -1,29 +1,39 @@
 # Reachability, Rollout, or Repair? Dynamic Oracles for Constituency Parsing
 
-The basic configuration uses **seed 1111**, **ten complete training-data passes**, and a shared Stanza POS pipeline. Sentence and token boundaries are supplied. A separately trained Stanza tagger provides `(word, predicted POS)` pairs; the constituency parser builds phrase structure. Upstream preprocessing and POS models are shared across approaches. Only the parsing component is trained separately.
+The main SPMRL protocol matches the pretrained/predicted-POS training conditions of our discontinuous constituency study. Use **seed 1111 only**. Train one corpus-specific Stanza XPOS model and share its frozen checkpoint and cached train/dev/test predictions across custom canonical TD and arity-specific BU. Train only the parsing component separately for each system and oracle.
 
-## Systems and data
+## Data and input
 
-The custom top-down (TD) system opens phrase labels, shifts complete POS preterminals, reduces phrases, and ends with FINISH. It uses our transition implementation rather than Stanza's native TD. The matched bottom-up (BU) system is the existing arity-specific word/POS-pair baseline from the main SPMRL 2027 experiments.
+Use the full (largest available) SPMRL training split for Basque, French, German, Hebrew, Hungarian, Korean, Polish and Swedish. Hebrew and Swedish use Train5k as their largest available split. Prepared trees are `data/spmrl/LANGUAGE/{train,dev,test}.mrg`; preparation is recorded in `data/manifest.json`. Licensed data remain private and must be removed before public release. Penn data/results are archival.
 
-Full-data SPMRL covers Basque, French, German, Hebrew, Hungarian, Korean, Polish, and Swedish:
+Sentence and token boundaries are supplied. A separate tagger predicts XPOS; parsing actions construct phrase structure and SHIFT copies a complete supplied POS preterminal. Training-set tags are in-sample predictions of the final full-training-split tagger. POS inference masks all gold labels. Both parsers use identical cached tags. Gold phrase structure provides supervised oracle targets; gold POS is restored only in a separate scoring copy after decoding.
 
-```text
-data/spmrl/<language>/{train,dev,test}.mrg
-```
+## Pretrained representations
 
-Hebrew and Swedish use their largest available release split, Train5k, once as the full-data condition. [data/manifest.json](data/manifest.json) records preparation and counts. Licensed data are included for private work and must be removed before public release. Penn data and results remain archival.
+Both components use frozen Stanza `conll17` word vectors and available forward/backward character LMs. POS uses frozen transformer embeddings. Each parser learns its own transformer LoRA adapters and a mixture of the final four transformer layers. The base transformer is frozen BF16; trainable parser/adapter parameters are FP32. Transformer revisions are pinned in the configuration; resource checksums and runtime versions are recorded with the local assets and runs.
 
-| Oracle | Identifier | Status |
-| --- | --- | --- |
-| Static | `static` | Implemented |
-| Reachability | `R1` | Planned |
-| Rollout | `R2` | Planned |
-| Repair | `R3` | Planned |
+| Language | POS transformer | Parser transformer | Character LM |
+| --- | --- | --- | --- |
+| Basque | Multilingual BERT | Multilingual BERT | Not released by Stanza |
+| French | CamemBERT-large | CamemBERT-large | newswiki |
+| German | German ELECTRA-base | XLM-RoBERTa-large | newswiki |
+| Hebrew | AlephBERTGimmel | AlephBERTGimmel | oscar |
+| Hungarian | Multilingual BERT | Multilingual BERT | Not released by Stanza |
+| Korean | Multilingual BERT | Multilingual BERT | Not released by Stanza |
+| Polish | HerBERT-base | HerBERT-base | oscar |
+| Swedish | Swedish BERT | Swedish BERT | conll17 |
 
-## Installation
+Model IDs are in [configs/experiment.json](configs/experiment.json). Language/task choices follow [Stanza's comparisons](https://github.com/stanfordnlp/stanza/blob/main/stanza/resources/default_packages.py); multilingual BERT is our explicit fallback for languages without a listed Stanza transformer. This is a strong documented starting protocol, not an established optimum for SPMRL or ten-pass training. No pretrained supervised taggers or parsers are downloaded; each POS model is trained on its declared corpus training split.
 
-Install a compatible PyTorch build, then:
+## Training protocol
+
+POS uses seed 1111, batch 64, Adam at 0.003 (beta2 0.95, epsilon 1e-6), gradient clipping at 1, and a 50,000-update cap. Evaluate development XPOS accuracy every 100 updates, keeping the earliest best checkpoint. After 3,000 updates without improvement, switch to AMSGrad at the same learning rate; stop after another 3,000 updates without improvement. POS is not restricted to ten passes. Other POS dimensions/dropout settings follow the vendored Stanza defaults, with punctuation augmentation disabled.
+
+Each parser trains for **exactly ten complete passes**, with a two-layer width-512 BiLSTM, 100-dimensional learned word embeddings, 20-dimensional POS embeddings, batch 16, mean action cross-entropy, AdamW at 0.001 for parser parameters and 0.00002 for transformer adapters, zero weight decay, and gradient-norm clipping at 5. Learning rates are constant, without multistage warmup. LoRA rank is 64, alpha 128, dropout 0.1, targets `query,value,output.dense,intermediate.dense`, with no additional saved modules or layer restriction. Select the earliest highest overall development labeled phrase F1 checkpoint. Checkpoints retain trained weights, optimizer and RNG state. Compatible interrupted runs resume automatically. All earlier 200-pass extensions remain stopped.
+
+## Reproduction
+
+Install a compatible CUDA PyTorch build (at least 2.6; the current runs use 2.6.0 with CUDA 12.4), then:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -31,32 +41,25 @@ mkdir -p scorers
 git clone https://github.com/shlomihod/Evalb.git scorers/EVALB
 git -C scorers/EVALB checkout 00c15be0abea14f2bff03ef2007f2e0cf6f2f5a3
 python scripts/build_evalb.py
+python run.py --dry-run
+python run.py --device cuda:0
 ```
 
-The EVALB build increases fixed buffer capacities as specified in [configs/scoring.json](configs/scoring.json), preserving scoring rules. The vendored Stanza source retains its original license.
-
-## Shared POS and parser training
-
-Reuse the main BU tagger checkpoints, organized as `LANGUAGE/1111/pos.pt` below a shared model directory. POS taggers are not retrained for TD. The same frozen XPOS model retags training, development, and test input, matching the main BU training policy.
-
-[configs/experiment.json](configs/experiment.json) records the shared parser settings: hidden size 512, training batch size 30, evaluation batch size 50, AdaDelta with initial learning rate 1.0, cross-entropy, 20-dimensional POS embeddings, and locally learned word representations. No BERT or pretrained character LM is used. Overall development JP-EVALB labeled constituency F1 selects the parser checkpoint.
+The default command prepares unsupervised language assets, trains each shared POS model once, caches its predictions, and trains both BU and TD. To run the stages separately:
 
 ```bash
-python run.py --systems td --pos-model-root /path/to/shared-pos-models --dry-run
-python run.py --systems td --pos-model-root /path/to/shared-pos-models --device cuda:0
+python run.py --stage resources
+python run.py --stage pos --datasets german --device cuda:0
+python run.py --stage parse --datasets german --systems bu td --device cuda:0
+python scripts/aggregate_pretrained.py
 ```
 
-These commands cover all eight languages. Select one with `--datasets basque`. Use `--resume` for an interrupted parser and `--evaluate-only` to regenerate predictions. Outputs are written under `outputs/paired/static/td/LANGUAGE/seed_1111/`. To reproduce BU training with the same POS inputs, select `--systems bu`; the reported BU scores already exist.
+Pass `--resources /path/to/assets` and `--output /path/to/runs` to relocate assets/results. These commands do not encode a machine-specific GPU schedule. Outputs are `outputs/pretrained/shared_pos/LANGUAGE/1111/` and `outputs/pretrained/static/SYSTEM/LANGUAGE/seed_1111/`. Both EVALB and JP-EVALB score all test sentences. Raw predictions preserve predicted POS; phrase-scoring exports restore reference POS after decoding. EVALB uses the bundled `COLLINS.prm` and expanded buffers from `configs/scoring.json` without changing scoring rules.
 
-The [notebooks](notebooks) define the traversal orders. The paired TD static oracle opens phrases only and preserves each supplied POS node at SHIFT. It exactly reconstructs all 136,640 SPMRL train/dev/test trees. The earlier bare-word experiments, which predict POS through parsing actions, are a separate archive described by `configs/bare-word.json` and `scripts/spmrl_static.py`. They are not the basic configuration. All earlier 200-pass extensions are paused.
+## Oracle comparisons and results
 
-## Evaluation and results
+Oracle order is **R1 Reachability, R2 Rollout, R3 Repair**. Static-oracle training is implemented; the three dynamic oracles remain planned. Their scores must not be reported until implemented and trained under this same protocol. The notebooks define the canonical traversals; paired TD reconstructs all prepared training/development/test trees exactly.
 
-Both EVALB and JP-EVALB evaluate every test tree. EVALB uses the bundled `COLLINS.prm`; JP-EVALB uses the shared multiset matcher. Raw exports retain Stanza-predicted POS. Separate phrase-scoring exports restore reference POS after parsing.
+[Pretrained results](results/pretrained/spmrl-table.md) show only the new matched runs, with placeholders until completed. Earlier [paired lexical results](results/paired/spmrl-table.md), [bare-word results](results/spmrl-table.md), and [Penn results](results/penn-table.md) remain separate. The former paired pipeline is reproduced by `scripts/run_lexical_paired.py` and `configs/paired-lexical.json`; those old scores are not substituted for retraining.
 
-```bash
-python scripts/score_runs.py --runs outputs/paired --systems td --datasets spmrl
-python scripts/aggregate_paired.py --runs outputs/paired --output results/paired
-```
-
-The [paired-input SPMRL table](results/paired/spmrl-table.md) combines new TD scores with the existing main BU results. Dashes indicate pending TD scores. Earlier [bare-word SPMRL](results/spmrl-table.md) and [Penn](results/penn-table.md) results remain separate. Run checks with `python -m unittest discover -s tests -v`. Dynamic-oracle training remains pending; inspect the planned R1/R2/R3 conditions with `python run.py --oracle R1 --dry-run` and the corresponding identifier.
+Run checks with `python -m unittest discover -s tests -v`. Keep scheduling, host paths, process records and monitoring outside Git. This repository contains reproduction code, configurations, preparation, notebooks and reported results only.

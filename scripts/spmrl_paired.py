@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'vendor/stanza'),str(ROOT/'support/spmrl')]
 sys.setrecursionlimit(max(sys.getrecursionlimit(),10000))
-CONFIG=json.loads((ROOT/'configs/experiment.json').read_text())
+CONFIG=json.loads((ROOT/'configs/paired-lexical.json').read_text())
 CODES=dict(basque='eu',french='fr',german='de',hebrew='he',hungarian='hu',korean='ko',polish='pl',swedish='sv')
 
 
@@ -65,7 +65,7 @@ def main():
         print(json.dumps(dict(seed=1111,epochs=args.epochs,system=args.system,pos_model=str(args.pos_model),
             pos_policy='same frozen Stanza XPOS model for train/dev/test',train=train,predictions=predict),indent=2));return
     if not args.pos_model.is_file():raise FileNotFoundError(args.pos_model)
-    source_files=[Path(__file__),ROOT/'configs/experiment.json',
+    source_files=[Path(__file__),ROOT/'configs/paired-lexical.json',
         *sorted((ROOT/'vendor/stanza/stanza').rglob('*.py')),*sorted((ROOT/'support/spmrl').rglob('*.py'))]
     settings=dict(system=args.system,language=args.language,seed=1111,epochs=args.epochs,epoch_size=0,
         protocol='spmrl2027-paired-v1',scheme=CONFIG['systems'][args.system],training=CONFIG['training'],
