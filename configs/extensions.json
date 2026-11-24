@@ -2,7 +2,7 @@
   "seed": 1111,
   "dataset_family": "spmrl",
   "regime": "full",
-  "systems": ["td", "bu"],
+  "systems": ["bu"],
   "total_pass_cap": 200,
   "patience": 20,
   "metric": "overall development labeled constituency F1 (JP-EVALB)",

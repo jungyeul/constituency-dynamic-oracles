@@ -46,24 +46,24 @@ python run.py --systems td bu --device cuda:0
 
 Select one configuration with `--systems td --datasets basque`. Use `--resume` for interrupted training and `--evaluate-only` to regenerate predictions from the selected model. Outputs are written under `outputs/static/<system>/<language>/seed_1111/`.
 
-## Optional extension to 200 total passes
+## Bottom-up extension to 200 total passes
 
-The requested extension continues seed 1111 from its latest ten-pass optimizer checkpoint, up to **200 total complete passes**, including the initial ten. Training stops after **20 consecutive complete passes without a strict improvement in overall development labeled constituency F1**. Saved development history and the previous best epoch count toward patience. Optimizer and learning-rate scheduler states are retained. The original ten-pass results are preserved.
+Only BU is extended beyond the ten-pass baseline. The requested extension continues seed 1111 from its latest ten-pass optimizer checkpoint, up to **200 total complete passes**, including the initial ten. Training stops after **20 consecutive complete passes without a strict improvement in overall development labeled constituency F1**. Saved development history and the previous best epoch count toward patience. Optimizer and learning-rate scheduler states are retained. The original ten-pass results are preserved.
 
-Complete all ten-pass baselines before the extension phase. These commands illustrate one configuration, TD for Basque:
+Complete all ten-pass baselines before the extension phase. These commands illustrate BU for Basque:
 
 ```bash
 mkdir -p outputs/logs
-python run.py --systems td --datasets basque --device cuda:0 \
-  2>&1 | tee outputs/logs/td.basque.log
-python scripts/extend_spmrl.py --system td --language basque \
+python run.py --systems bu --datasets basque --device cuda:0 \
+  2>&1 | tee outputs/logs/bu.basque.log
+python scripts/extend_spmrl.py --system bu --language basque \
   --data data/spmrl/basque \
-  --baseline outputs/static/td/basque/seed_1111 \
-  --baseline-log outputs/logs/td.basque.log \
-  --output outputs/extensions200/static/td/basque/seed_1111
+  --baseline outputs/static/bu/basque/seed_1111 \
+  --baseline-log outputs/logs/bu.basque.log \
+  --output outputs/extensions200/static/bu/basque/seed_1111
 ```
 
-Use the corresponding parser and language for each configuration. Run the same extension command to resume an interrupted extension. [configs/extensions.json](configs/extensions.json) records the extension policy. Each extension writes its development history, optimizer checkpoint, selected model, and predictions to its output directory.
+Repeat for each language using BU. Run the same extension command to resume an interrupted extension. [configs/extensions.json](configs/extensions.json) records the extension policy. Each extension writes its development history, optimizer checkpoint, selected model, and predictions to its output directory.
 
 ## Evaluation and results
 
@@ -72,7 +72,7 @@ Both EVALB and JP-EVALB score every test tree. Build EVALB with `scripts/build_e
 ```bash
 python scripts/score_runs.py --datasets spmrl
 python scripts/aggregate_results.py
-python scripts/score_runs.py --runs outputs/extensions200 --datasets spmrl
+python scripts/score_runs.py --runs outputs/extensions200 --systems bu --datasets spmrl
 python scripts/aggregate_extensions.py --runs outputs/extensions200 --output results/extensions200
 ```
 
