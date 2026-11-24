@@ -18,6 +18,24 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def reference_test_hash(settings, runs, dataset):
+    """Resolve references from legacy runs or the verified shared-POS record."""
+    if 'data' in settings:
+        return settings['data']['test']
+    if settings.get('protocol') != 'pretrained-paired-v1':
+        raise ValueError('Run does not identify its reference data')
+    ready_path = Path(runs) / 'shared_pos' / dataset / '1111/ready.json'
+    if digest(ready_path) != settings['pos_ready_sha256']:
+        raise ValueError('Shared POS record changed after parser training')
+    ready = json.loads(ready_path.read_text())
+    upstream = ready['settings']
+    if (ready['status'] != 'complete' or upstream.get('smoke') or
+            upstream['language'] != dataset or upstream['seed'] != 1111 or
+            settings['language'] != dataset):
+        raise ValueError('Parser references an incompatible shared POS run')
+    return upstream['data']['test']
+
+
 def read_score(text, sentences):
     rows = [line.split() for line in text.splitlines()
             if re.match(r'^\s*\d+\s+\d+\s+\d+\s+[-\d.]', line)]
@@ -80,7 +98,7 @@ def main():
             if settings['seed'] != 1111 or settings['system'] != system:
                 raise ValueError(f'Run identity differs in {directory}')
             gold, prediction = [directory / f'predictions/test.{suffix}.mrg' for suffix in ('orig', 'pred')]
-            reference_hash = settings['data']['test']
+            reference_hash = reference_test_hash(settings, args.runs, dataset)
             if digest(gold) != reference_hash:
                 raise ValueError(f'Exported references differ from the recorded test input in {directory}')
             gold_lines, predicted_lines = [file.read_text(encoding='utf-8').splitlines() for file in (gold, prediction)]
