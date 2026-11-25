@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'scripts'))
-from pretrained_common import CONFIG, LANGUAGES, ROOT
+from pretrained_common import CONFIG, LANGUAGES, ROOT, read, validate_pos_cache
 
 
 def main():
@@ -42,16 +42,21 @@ def main():
         pos = args.output / 'shared_pos' / language / '1111'
         common = ['--language', language, '--data', args.data / language, '--resources', args.resources]
         if args.stage in ('pos', 'all'):
-            run('train_pretrained_pos.py', [*common, '--output', pos, '--device', args.device])
+            if not args.dry_run and (pos / 'ready.json').exists():
+                assets = read(args.resources / (language + '.json'))
+                validate_pos_cache(pos, args.data / language, assets, language)
+                print('Reusing frozen shared POS: ' + language, flush=True)
+            else:
+                run('train_pretrained_pos.py', [*common, '--output', pos, '--device', args.device])
         if args.stage in ('parse', 'all'):
             for system in dict.fromkeys(args.systems):
                 output = args.output / args.oracle / system / language / 'seed_1111'
-                command = [*common, '--system', system, '--pos', pos, '--output', output, '--device', args.device]
+                command = [*common, '--system', system, '--oracle', args.oracle, '--pos', pos, '--output', output, '--device', args.device]
                 if args.evaluate_only:
                     command.append('--evaluate-only')
                 run('train_pretrained_parser.py', command)
                 run('score_runs.py', ['--runs', args.output, '--systems', system, '--datasets', language,
-                                     '--scorers', args.scorers])
+                                     '--scorers', args.scorers, '--oracle', args.oracle])
 
 
 if __name__ == '__main__':

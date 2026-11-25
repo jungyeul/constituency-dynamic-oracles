@@ -11,7 +11,7 @@
     },
     "R1": {
       "name": "Reachability",
-      "status": "planned"
+      "status": "implemented"
     },
     "R2": {
       "name": "Rollout",
@@ -224,5 +224,20 @@
       "parser_transformer_revision": "ce7c3424687f042f1320e0528293d492c82918c4"
     }
   },
-  "stanza_resources_version": "1.14.0"
+  "stanza_resources_version": "1.14.0",
+  "dynamic_training": {
+    "teacher_forcing_passes": 1,
+    "model_action_probability": 0.5,
+    "model_action": "highest-scoring legal action admitting a completion",
+    "loss": "same mean single-target action cross-entropy as static",
+    "reference_tie": "next reference action while the executed sequence is a reference prefix",
+    "off_reference_tie": "deterministic first action of an optimal chart witness",
+    "unavailable_oracle": "fail the run; never drop an example",
+    "loss_constituents": "raw labeled-span multiset, excluding POS preterminals and outer root; symmetric difference",
+    "shared_with": [
+      "R1",
+      "R2",
+      "R3"
+    ]
+  }
 }

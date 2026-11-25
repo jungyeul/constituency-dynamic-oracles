@@ -7,16 +7,19 @@ from pretrained_common import LANGUAGES, ROOT, read
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=Path, default=ROOT / 'outputs/pretrained')
-    parser.add_argument('--output', type=Path, default=ROOT / 'results/pretrained/spmrl-table.md')
+    parser.add_argument('--oracle', choices=('static', 'R1'), default='static')
+    parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    rows = ['# Pretrained SPMRL full-data static baselines', '',
+    if args.output is None:
+        args.output = ROOT / 'results/pretrained' / ('spmrl-table.md' if args.oracle == 'static' else 'R1-spmrl-table.md')
+    rows = ['# Pretrained SPMRL full-data ' + ('static baselines' if args.oracle == 'static' else 'R1 Reachability'), '',
         'Seed 1111; ten full parser passes; supplied sentence/token boundaries. POS is shared XPOS micro F1 from raw predicted tags, equal to token accuracy here. Constituency scores are labeled test F1. Dashes indicate pending results; no legacy results are substituted.', '',
         '| Language | POS F1 | BU EVALB | BU JP-EVALB | TD EVALB | TD JP-EVALB |',
         '| --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     for language in LANGUAGES:
         scores, signatures, pos_counts = [], [], []
         for system in ('bu', 'td'):
-            folder = args.runs / 'static' / system / language / 'seed_1111'
+            folder = args.runs / args.oracle / system / language / 'seed_1111'
             if (folder / 'run.json').exists() and read(folder / 'run.json')['status'] == 'complete' and (folder / 'scores/test.json').exists():
                 run, metrics = read(folder / 'run.json'), read(folder / 'scores/test.json')
                 if run['settings']['smoke'] or run['settings']['protocol'] != 'pretrained-paired-v1':

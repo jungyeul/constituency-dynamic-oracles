@@ -58,7 +58,14 @@ Pass `--resources /path/to/assets` and `--output /path/to/runs` to relocate asse
 
 ## Oracle comparisons and results
 
-Oracle order is **R1 Reachability, R2 Rollout, R3 Repair**. Static-oracle training is implemented; the three dynamic oracles remain planned. Their scores must not be reported until implemented and trained under this same protocol. The notebooks define the canonical traversals; paired TD reconstructs all prepared training/development/test trees exactly.
+Oracle order is **R1 Reachability, R2 Rollout, R3 Repair**. Static and R1 training are implemented for both parsers; R2 and R3 remain planned. R1 computes exact minimum reachable raw labeled-span multiset loss under the existing inventory and guards. It shares the POS inputs and every parser setting with the static baselines. The dynamic conditions share one teacher-forcing pass followed by nine passes with 0.5 model exploration and mean single-target action cross-entropy. See [oracle details and validation](oracles/README.md).
+
+```bash
+python run.py --oracle R1 --stage parse --systems bu td --datasets spmrl --dry-run
+python run.py --oracle R1 --stage parse --systems bu td --datasets spmrl
+```
+
+R1 outputs are `outputs/pretrained/R1/SYSTEM/LANGUAGE/seed_1111/`; shared POS stays in the existing cache. Each model starts from the same seeded initialization, without loading a trained static parser. Report both EVALB and JP-EVALB only after training and scoring complete. The notebooks define the canonical traversals; paired TD reconstructs all prepared training/development/test trees exactly.
 
 [Pretrained results](results/pretrained/spmrl-table.md) show only the new matched runs, with placeholders until completed. Earlier [paired lexical results](results/paired/spmrl-table.md), [bare-word results](results/spmrl-table.md), and [Penn results](results/penn-table.md) remain separate. The former paired pipeline is reproduced by `scripts/run_lexical_paired.py` and `configs/paired-lexical.json`; those old scores are not substituted for retraining.
 

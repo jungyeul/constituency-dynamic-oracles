@@ -44,13 +44,33 @@ def source_signature():
     files = [ROOT / 'configs/experiment.json', ROOT / 'run.py',
              *sorted((ROOT / 'scripts').glob('*pretrained*.py')),
              *sorted((ROOT / 'vendor/stanza/stanza').rglob('*.py')),
-             *sorted((ROOT / 'support/spmrl').rglob('*.py'))]
+             *sorted((ROOT / 'support/spmrl').rglob('*.py')),
+             *sorted((ROOT / 'oracles').glob('*.py')),
+             *sorted((ROOT / 'oracles').glob('*.cpp'))]
     return {str(p.relative_to(ROOT)): digest(p) for p in files}
 
 
 def runtime_versions():
     return {name: importlib.metadata.version(name) for name in
             ('torch', 'transformers', 'peft', 'accelerate', 'numpy')}
+
+
+def validate_pos_cache(pos, data, assets, language, allow_smoke=False):
+    """Reuse a frozen upstream model across parser/oracle source versions."""
+    ready = read(Path(pos) / 'ready.json')
+    settings = ready['settings']
+    if (ready['status'] != 'complete' or (settings['smoke'] and not allow_smoke)
+            or settings['protocol'] != 'shared-pretrained-xpos-v1'
+            or settings['language'] != language or settings['seed'] != 1111
+            or settings['training'] != CONFIG['pos_training'] or settings['assets'] != assets):
+        raise ValueError('Incompatible frozen shared POS model')
+    for name, checksum in ready['artifacts'].items():
+        if digest(Path(pos) / name) != checksum:
+            raise ValueError('Frozen POS cache changed')
+    for split in SPLITS:
+        if settings['data'][split] != digest(Path(data) / (split + '.mrg')):
+            raise ValueError('POS model trained on a different corpus split')
+    return ready
 
 
 def seed_everything(device):
@@ -155,7 +175,7 @@ class ConstantSchedule:
 
 
 @contextmanager
-def parser_runtime(validation=None):
+def parser_runtime(validation=None, batch_step=None):
     """Apply the shared encoder, loss, optimizer, clipping and RNG protocol."""
     import torch
     from stanza.models.constituency import parser_training, trainer, utils
@@ -207,7 +227,7 @@ def parser_runtime(validation=None):
     def train_batch(epoch, batch_idx, model, rows, tensors, process_outputs,
                     model_loss_function, oracle, args):
         mean_loss = lambda logits, targets: torch.nn.functional.cross_entropy(logits, targets, reduction='mean')
-        stats = batch(epoch, batch_idx, model, rows, tensors, process_outputs, mean_loss, oracle, args)
+        stats = (batch_step or batch)(epoch, batch_idx, model, rows, tensors, process_outputs, mean_loss, oracle, args)
         if stats.nans or not torch.isfinite(torch.tensor(stats.epoch_loss)):
             raise ValueError('Non-finite parser loss')
         for name, parameter in model.named_parameters():

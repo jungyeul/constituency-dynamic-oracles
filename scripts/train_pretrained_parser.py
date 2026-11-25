@@ -2,9 +2,10 @@
 import argparse
 from pathlib import Path
 import shutil
+import sys
 
 from pretrained_common import (CONFIG, LANGUAGES, SPLITS, digest, parser_runtime,
-    read, seed_everything, source_signature, runtime_versions, write)
+    read, seed_everything, source_signature, runtime_versions, validate_pos_cache, write)
 
 
 def commands(args, assets):
@@ -21,8 +22,9 @@ def commands(args, assets):
     if 'forward_charlm' in assets:
         common += ['--charlm_forward_file', assets['forward_charlm']['path'],
                    '--charlm_backward_file', assets['backward_charlm']['path']]
-    train = common + ['--mode', 'train', '--train_file', str(args.pos / 'train.predicted.mrg'),
-        '--eval_file', str(args.pos / 'dev.predicted.mrg'), '--epochs', str(1 if args.smoke else 10),
+    inputs = args.output / 'validation-inputs' if args.smoke else args.pos
+    train = common + ['--mode', 'train', '--train_file', str(inputs / 'train.predicted.mrg'),
+        '--eval_file', str(inputs / 'dev.predicted.mrg'), '--epochs', str(1 if args.smoke else 10),
         '--epoch_size', '0', '--no_multistage', '--no_train_remove_duplicates', '--no_check_valid_states',
         '--hidden_size', '512', '--num_lstm_layers', '2', '--num_tree_lstm_layers', '1',
         '--delta_embedding_dim', '100', '--pattn_num_layers', '0', '--lattn_d_proj', '0',
@@ -30,7 +32,7 @@ def commands(args, assets):
         '--learning_rate', '.001', '--learning_weight_decay', '0', '--bert_learning_rate', '.02',
         '--checkpoint_save_name', str(models / 'checkpoint.pt')]
     predict = {split: common + ['--mode', 'predict', '--load_name', str(models / 'best.pt'),
-        '--eval_batch_size', '16', '--eval_file', str(args.pos / (split + '.predicted.mrg')),
+        '--eval_batch_size', '16', '--eval_file', str(inputs / (split + '.predicted.mrg')),
         '--predict_dir', str(args.output / 'predictions'), '--predict_file', split]
         for split in ('dev', 'test')}
     return train, predict
@@ -39,6 +41,7 @@ def commands(args, assets):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--system', choices=('bu', 'td'), required=True)
+    parser.add_argument('--oracle', choices=('static', 'R1'), default='static')
     parser.add_argument('--language', choices=LANGUAGES, required=True)
     parser.add_argument('--data', type=Path, required=True)
     parser.add_argument('--resources', type=Path, required=True)
@@ -52,7 +55,7 @@ def main():
     for name in ('data', 'resources', 'pos', 'output'):
         setattr(args, name, getattr(args, name).expanduser().resolve())
     if args.dry_run:
-        print(dict(system=args.system, language=args.language, training=CONFIG['training'],
+        print(dict(system=args.system, oracle=args.oracle, language=args.language, training=CONFIG['training'],
                    representations=CONFIG['representations'], shared_pos=str(args.pos)))
         return
     import torch
@@ -62,20 +65,16 @@ def main():
     from score import score_trees
     seed_everything(args.device)
     assets = read(args.resources / (args.language + '.json'))
-    ready = read(args.pos / 'ready.json')
-    if ready['status'] != 'complete' or ready['settings']['smoke'] != args.smoke:
-        raise ValueError('Parser requires a compatible completed POS model')
-    for name, checksum in ready['artifacts'].items():
-        if digest(args.pos / name) != checksum:
-            raise ValueError('Frozen POS cache changed')
-    for split in SPLITS:
-        if ready['settings']['data'][split] != digest(args.data / (split + '.mrg')):
-            raise ValueError('POS model trained on a different corpus split')
+    validate_pos_cache(args.pos, args.data, assets, args.language, allow_smoke=args.smoke)
     settings = dict(system=args.system, language=args.language, seed=1111,
         protocol='pretrained-paired-v1', epochs=1 if args.smoke else 10,
         pos_ready_sha256=digest(args.pos / 'ready.json'), assets=assets,
         training=CONFIG['training'], representations=CONFIG['representations'],
         source=source_signature(), runtime=runtime_versions(), smoke=args.smoke)
+    if args.oracle != 'static':
+        settings.update(oracle=args.oracle, dynamic_training=CONFIG['dynamic_training'])
+        if args.smoke:
+            settings['dynamic_training'] = dict(CONFIG['dynamic_training'], teacher_forcing_passes=0)
     path = args.output / 'run.json'
     if path.exists():
         old = read(path)
@@ -87,10 +86,21 @@ def main():
         raise FileNotFoundError('No parser run to evaluate')
     for name in ('models', 'predictions'):
         (args.output / name).mkdir(parents=True, exist_ok=True)
+    if args.smoke:
+        inputs = args.output / 'validation-inputs'
+        inputs.mkdir(exist_ok=True)
+        for split in SPLITS:
+            lines = (args.pos / f'{split}.predicted.mrg').read_text().splitlines()[:12]
+            (inputs / f'{split}.predicted.mrg').write_text('\n'.join(lines) + '\n')
     train, predictions = commands(args, assets)
     write(path, dict(status='running', settings=settings, commands=dict(train=train, predictions=predictions)))
     try:
-        with parser_runtime(args.output / 'adapter-validation.json'):
+        batch_step = None
+        if args.oracle == 'R1':
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from oracles.training import make_batch_step
+            batch_step = make_batch_step(settings['dynamic_training'], args.output / 'oracle-queries.jsonl')
+        with parser_runtime(args.output / 'adapter-validation.json', batch_step=batch_step):
             if not args.evaluate_only:
                 constituency_parser.main(train)
             saved = torch.load(args.output / 'models/checkpoint.pt', map_location='cpu', weights_only=True)
@@ -109,6 +119,7 @@ def main():
                 tagged = tree_reader.read_tree_file(str(args.pos / (split + '.predicted.mrg')))
                 if args.smoke:
                     gold = gold[:12]
+                    tagged = tagged[:12]
                 if len(raw_trees) != len(gold):
                     raise ValueError('Incomplete parser evaluation')
                 scored = []

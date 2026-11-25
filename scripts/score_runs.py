@@ -97,6 +97,8 @@ def main():
             settings = run.get('settings', run.get('config'))
             if settings['seed'] != 1111 or settings['system'] != system:
                 raise ValueError(f'Run identity differs in {directory}')
+            if settings.get('oracle', 'static') != args.oracle:
+                raise ValueError(f'Oracle identity differs in {directory}')
             gold, prediction = [directory / f'predictions/test.{suffix}.mrg' for suffix in ('orig', 'pred')]
             reference_hash = reference_test_hash(settings, args.runs, dataset)
             if digest(gold) != reference_hash:
