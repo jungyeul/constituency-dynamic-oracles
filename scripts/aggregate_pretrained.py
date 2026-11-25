@@ -10,11 +10,11 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'results/pretrained/spmrl-table.md')
     args = parser.parse_args()
     rows = ['# Pretrained SPMRL full-data static baselines', '',
-        'Seed 1111; ten full parser passes; one frozen corpus-specific Stanza XPOS model shared by TD/BU. Scores are labeled test F1. Dashes indicate pending retraining; no legacy results are substituted.', '',
-        '| Language | BU EVALB | BU JP-EVALB | TD EVALB | TD JP-EVALB |',
-        '| --- | ---: | ---: | ---: | ---: |']
+        'Seed 1111; ten full parser passes; supplied sentence/token boundaries. POS is shared XPOS micro F1 from raw predicted tags, equal to token accuracy here. Constituency scores are labeled test F1. Dashes indicate pending results; no legacy results are substituted.', '',
+        '| Language | POS F1 | BU EVALB | BU JP-EVALB | TD EVALB | TD JP-EVALB |',
+        '| --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     for language in LANGUAGES:
-        scores, signatures = [], []
+        scores, signatures, pos_counts = [], [], []
         for system in ('bu', 'td'):
             folder = args.runs / 'static' / system / language / 'seed_1111'
             if (folder / 'run.json').exists() and read(folder / 'run.json')['status'] == 'complete' and (folder / 'scores/test.json').exists():
@@ -22,12 +22,19 @@ def main():
                 if run['settings']['smoke'] or run['settings']['protocol'] != 'pretrained-paired-v1':
                     raise ValueError('Not a full pretrained run')
                 signatures.append(run['settings']['pos_ready_sha256'])
+                pos = metrics['pos']
+                if pos['gold'] != pos['predicted']:
+                    raise ValueError('Shared POS scores require aligned supplied tokens')
+                pos_counts.append((pos['gold'], pos['predicted'], pos['matched'], pos['f1_percent']))
                 scores += [f"{metrics['scores'][key]['f1_percent']:.2f}" for key in ('evalb', 'jp_evalb')]
             else:
                 scores += ['—', '—']
         if len(set(signatures)) > 1:
             raise ValueError('TD and BU used different POS inputs')
-        rows.append('| ' + ' | '.join([language.capitalize(), *scores]) + ' |')
+        if len(set(pos_counts)) > 1:
+            raise ValueError('TD and BU have different predicted POS scores')
+        pos = f'{pos_counts[0][3]:.2f}' if pos_counts else '—'
+        rows.append('| ' + ' | '.join([language.capitalize(), pos, *scores]) + ' |')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text('\n'.join(rows) + '\n')
 
