@@ -5,8 +5,8 @@ The experiment identifiers and their order are fixed.
 | Identifier | Oracle | Status |
 | --- | --- | --- |
 | R1 | Reachability | Implemented for paired canonical TD and arity-specific BU |
-| R2 | Rollout | Planned |
-| R3 | Repair | Planned |
+| R2 | Rollout | Implemented; bounded model rollouts for both parsers |
+| R3 | Repair | Implemented; reference-continuation repairs for both parsers |
 
 All conditions share the frozen corpus-specific POS checkpoint and cached
 train/dev/test XPOS, supplied sentence/token boundaries, transition inventory
@@ -15,6 +15,14 @@ adapters, initialization seed 1111, optimizer, batches, learning rates, ten full
 parser passes, development selection, and greedy test decoder. R1 starts from
 the same seeded initialization, without loading a trained static parser.
 The parser predicts phrases only. EVALB and JP-EVALB use the existing exports.
+
+R2 search budgets, approximation, inference isolation and exhaustive audits are
+specified in [R2 rollout details](R2.md). Only the oracle callback changes;
+the dynamic training loop and completion guard are shared.
+
+R3's validated suffix rewrites, preference and explicit fallback are specified
+in [R3 repair details](R3.md) and the executable
+[review notebook](../notebooks/repair_dynamic_oracles.ipynb).
 
 ## Objective and training
 

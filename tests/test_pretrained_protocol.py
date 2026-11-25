@@ -52,11 +52,13 @@ class PretrainedProtocol(unittest.TestCase):
         assets = dict(code='eu', pretrain=dict(path='vectors.pt'), parser_transformer=dict(path='transformer'))
         for system in ('bu', 'td'):
             plans = []
-            for oracle in ('static', 'R1'):
+            for oracle in ('static', 'R1', 'R2', 'R3'):
                 args = Namespace(system=system, oracle=oracle, pos=Path('/shared'),
                                  output=Path('/parser'), device='cuda:0', smoke=False)
                 plans.append(commands(args, assets))
-            self.assertEqual(*plans)
+            self.assertEqual(plans[0], plans[1])
+            self.assertEqual(plans[0], plans[2])
+            self.assertEqual(plans[0], plans[3])
         self.assertEqual(CONFIG['dynamic_training']['shared_with'], ['R1', 'R2', 'R3'])
         self.assertEqual(CONFIG['dynamic_training']['teacher_forcing_passes'], 1)
         self.assertEqual(CONFIG['dynamic_training']['model_action_probability'], .5)

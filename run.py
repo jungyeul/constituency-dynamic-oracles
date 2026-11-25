@@ -57,6 +57,8 @@ def main():
                 run('train_pretrained_parser.py', command)
                 run('score_runs.py', ['--runs', args.output, '--systems', system, '--datasets', language,
                                      '--scorers', args.scorers, '--oracle', args.oracle])
+                run('score_spmrl.py', ['--runs', args.output, '--systems', system, '--datasets', language,
+                                      '--scorers', args.scorers, '--oracle', args.oracle])
 
 
 if __name__ == '__main__':

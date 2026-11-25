@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/nikitakit/self-attentive-parser",
+  "revision": "148b6fc625425a4590b90a7ecfb086d957efefee",
+  "files": {
+    "evalb.c": "faa9e6749213af67d485f8ef76cad1d93c62be4990ddcf3a8647303db5fcf4c2",
+    "spmrl.prm": "4e52eac95347440861e3d44e2518dbb9326a47d98c700dc022c57240882c0a0e",
+    "README": "8759f62d5cd2113dd34d2ce88d2c9e6af8c9309da60a1620bee3ddb488dbb154",
+    "README.orig": "5ce98cce338ce9af03968751a9738a8d6739bd553275384b378ef094874cfacb"
+  },
+  "modifications": []
+}

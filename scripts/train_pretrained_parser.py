@@ -41,7 +41,7 @@ def commands(args, assets):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--system', choices=('bu', 'td'), required=True)
-    parser.add_argument('--oracle', choices=('static', 'R1'), default='static')
+    parser.add_argument('--oracle', choices=('static', 'R1', 'R2', 'R3'), default='static')
     parser.add_argument('--language', choices=LANGUAGES, required=True)
     parser.add_argument('--data', type=Path, required=True)
     parser.add_argument('--resources', type=Path, required=True)
@@ -75,6 +75,10 @@ def main():
         settings.update(oracle=args.oracle, dynamic_training=CONFIG['dynamic_training'])
         if args.smoke:
             settings['dynamic_training'] = dict(CONFIG['dynamic_training'], teacher_forcing_passes=0)
+    if args.oracle == 'R2':
+        settings['rollout'] = CONFIG['rollout']
+    if args.oracle == 'R3':
+        settings['repair'] = CONFIG['repair']
     path = args.output / 'run.json'
     if path.exists():
         old = read(path)
@@ -96,10 +100,11 @@ def main():
     write(path, dict(status='running', settings=settings, commands=dict(train=train, predictions=predictions)))
     try:
         batch_step = None
-        if args.oracle == 'R1':
+        if args.oracle in ('R1', 'R2', 'R3'):
             sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
             from oracles.training import make_batch_step
-            batch_step = make_batch_step(settings['dynamic_training'], args.output / 'oracle-queries.jsonl')
+            batch_step = make_batch_step(settings['dynamic_training'], args.output / 'oracle-queries.jsonl',
+                                         oracle_name=args.oracle, rollout_settings=settings.get('rollout'))
         with parser_runtime(args.output / 'adapter-validation.json', batch_step=batch_step):
             if not args.evaluate_only:
                 constituency_parser.main(train)

@@ -15,11 +15,11 @@
     },
     "R2": {
       "name": "Rollout",
-      "status": "planned"
+      "status": "implemented"
     },
     "R3": {
       "name": "Repair",
-      "status": "planned"
+      "status": "implemented"
     }
   },
   "penn": {
@@ -64,7 +64,12 @@
       "JP-EVALB"
     ],
     "jp_evalb": "bundled jp-shared-v2 multiset matcher",
-    "evalb_parameters": "support/spmrl/evaluation/COLLINS.prm"
+    "evalb_parameters": "support/spmrl/evaluation/COLLINS.prm",
+    "main_table": {
+      "scorer": "EVALB_SPMRL",
+      "parameters": "support/spmrl/evaluation/EVALB_SPMRL/spmrl.prm",
+      "checkpoint_selection": "unchanged overall development JP-EVALB F1"
+    }
   },
   "training": {
     "epochs": 10,
@@ -239,5 +244,32 @@
       "R2",
       "R3"
     ]
+  },
+  "rollout": {
+    "root_candidates": 4,
+    "rollouts_per_root": 1,
+    "neural_horizon": 64,
+    "max_live_states": 64,
+    "policy": "greedy highest-scoring legal completable model action",
+    "root_pruning": "highest-scoring four legal completable actions; unsearched costs are infinite estimates",
+    "horizon_tail": "explicit gold-independent shortest structural completion after shifting unread words",
+    "beam_width": 1,
+    "terminal_loss": "same raw labeled-span multiset symmetric difference as R1",
+    "ties": "minimum completed loss, then inventory index",
+    "memoization": "per-query structural tails for the same sentence only; no neural-history merging or cross-update cache",
+    "inference_mode": "no-grad eval continuation from shared training state; model modes and RNG restored",
+    "exhaustive_audit_max_states": 200000
+  },
+  "repair": {
+    "reference": "current validated static-or-repaired continuation",
+    "preference": "first legal complete candidate in fixed rule order; no loss/model-score search",
+    "td": "ordered paired-NT/SHIFT/REDUCE suffix rewrites, including equal-span unary rotation",
+    "bu": "annotated reference reduction spans; consume executed matches; recount observed label-arity actions; delete incompatible events",
+    "fallback": "explicit gold-independent structural completion, separately counted",
+    "validity": "replay full proposed suffix with unchanged SimpleModel transitions, inventory and guards",
+    "optimality": "heuristic; no minimum-loss or minimum-edit guarantee",
+    "coverage": "local valid repairs / deviations from the current continuation; fallback and uncompletable probes separate",
+    "cost_accounting": "oracle_setup_seconds + query_seconds + repair_seconds; reference updates occur after execution",
+    "stanza_reference": "vendor/stanza/stanza/models/constituency/top_down_oracle.py"
   }
 }

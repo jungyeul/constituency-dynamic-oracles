@@ -58,7 +58,7 @@ Pass `--resources /path/to/assets` and `--output /path/to/runs` to relocate asse
 
 ## Oracle comparisons and results
 
-Oracle order is **R1 Reachability, R2 Rollout, R3 Repair**. Static and R1 training are implemented for both parsers; R2 and R3 remain planned. R1 computes exact minimum reachable raw labeled-span multiset loss under the existing inventory and guards. It shares the POS inputs and every parser setting with the static baselines. The dynamic conditions share one teacher-forcing pass followed by nine passes with 0.5 model exploration and mean single-target action cross-entropy. See [oracle details and validation](oracles/README.md).
+Oracle order is **R1 Reachability, R2 Rollout, R3 Repair**. Static, R1, R2 and R3 training are implemented for both parsers. R1 computes exact minimum reachable raw labeled-span multiset loss under the existing inventory and guards. It shares the POS inputs and every parser setting with the static baselines. The dynamic conditions share one teacher-forcing pass followed by nine passes with 0.5 model exploration and mean single-target action cross-entropy. See [oracle details and validation](oracles/README.md).
 
 ```bash
 python run.py --oracle R1 --stage parse --systems bu td --datasets spmrl --dry-run
@@ -70,3 +70,45 @@ R1 outputs are `outputs/pretrained/R1/SYSTEM/LANGUAGE/seed_1111/`; shared POS st
 [Pretrained results](results/pretrained/spmrl-table.md) show only the new matched runs, with placeholders until completed. Earlier [paired lexical results](results/paired/spmrl-table.md), [bare-word results](results/spmrl-table.md), and [Penn results](results/penn-table.md) remain separate. The former paired pipeline is reproduced by `scripts/run_lexical_paired.py` and `configs/paired-lexical.json`; those old scores are not substituted for retraining.
 
 Run checks with `python -m unittest discover -s tests -v`. Keep scheduling, host paths, process records and monitoring outside Git. This repository contains reproduction code, configurations, preparation, notebooks and reported results only.
+
+### R2 rollout training
+
+R2 shares every POS, representation, model, optimization, exploration, loss,
+pass-budget and development-selection setting with R1. It evaluates completed
+model rollouts with a documented bounded search, without calling R1. See
+[the rollout protocol](oracles/R2.md) for pruning, horizons, terminal completion,
+upper-bound interpretation, and exact short-instance audits.
+
+```bash
+python run.py --oracle R2 --stage parse --systems bu td --datasets spmrl --dry-run
+python run.py --oracle R2 --stage parse --systems bu td --datasets spmrl
+python scripts/score_spmrl.py --oracle R2 --runs outputs/pretrained
+```
+
+Primary test scores use the bundled, pinned EVALB_SPMRL source and `spmrl.prm`.
+The scorer compiles into the ignored `scorers/` directory. The reproduction
+runner applies the same scorer to static, R1 and R2 outputs; main scores are
+saved as `scores/evalb_spmrl.json`. Auxiliary EVALB/JP-EVALB scores are retained.
+This does not change the shared development-selection criterion.
+
+### R3 reference-continuation repairs
+
+R3 consumes or rewrites the current reference continuation after an executed
+model decision. TD uses ordered open/shift/close repairs with explicit FINISH;
+BU also recounts future label–arity actions on the changed frontier. Full suffix
+validation preserves the actual prefix, tokens, supplied POS and structural
+guards. A separately counted structural fallback handles remaining cases. The
+method is heuristic and makes no global minimum-loss or minimum-edit claim.
+
+The [executable review notebook](notebooks/repair_dynamic_oracles.ipynb) shows
+the operators, repairs, fallback, coverage and read-only next-action predictions
+from existing static BU/TD models. It starts no training jobs. See
+[R3 method details](oracles/R3.md) for validity, preference and cost accounting.
+
+```bash
+python -m unittest discover -s tests -p 'test_repair*.py' -v
+python run.py --oracle R3 --stage parse --systems bu td --datasets spmrl --dry-run
+```
+
+R3 retains the same frozen POS, pretrained assets, optimizer, exploration, loss,
+seed 1111, ten full passes and development selection as R1/R2.

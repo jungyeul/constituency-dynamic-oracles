@@ -1,4 +1,4 @@
-"""Shared off-gold training policy; R1 supplies the supervision callback."""
+"""Shared off-gold training policy; only the oracle callback changes."""
 from collections import Counter
 import json
 import math
@@ -6,9 +6,10 @@ import random
 import time
 
 from .reachability import ReachabilityOracle
+from .structure import CompletionGuard
 
 
-def make_batch_step(policy, records=None):
+def make_batch_step(policy, records=None, oracle_name='R1', rollout_settings=None):
     """Keep the native trainer/optimizer, changing only targets and exploration."""
     from stanza.models.constituency.parser_training import train_model_one_batch as static_batch
     def train(epoch, batch_idx, model, rows, tensors, process_outputs,
@@ -22,49 +23,72 @@ def make_batch_step(policy, records=None):
                                  model_loss_function, None, args)
             if records:
                 with records.open('a') as stream:
-                    stream.write(json.dumps(dict(epoch=epoch, batch=batch_idx, oracle='R1',
-                        examples=len(rows), completed=len(rows), chart_queries=0, explored=0,
+                    stream.write(json.dumps(dict(epoch=epoch, batch=batch_idx, oracle=oracle_name,
+                        examples=len(rows), completed=len(rows), chart_queries=0, oracle_queries=0, explored=0,
                         loss=stats.epoch_loss, teacher_forcing=True)) + '\n')
             return stats
         states = model.initial_state_from_preterminals(
             [x.preterminals for x in rows], [x.tree for x in rows], [x.gold_sequence for x in rows])
-        contexts = [ReachabilityOracle(model, row.tree) for row in rows]
+        before_setup = time.perf_counter()
+        if oracle_name == 'R1':
+            oracle_class = ReachabilityOracle
+        elif oracle_name == 'R2':
+            from .rollout import RolloutOracle
+            oracle_class = RolloutOracle
+        elif oracle_name == 'R3':
+            from .repair import RepairOracle
+            oracle_class = RepairOracle
+        else:
+            raise ValueError('Unsupported dynamic oracle')
+        contexts = [oracle_class(model, row.tree) for row in rows]
+        setup_seconds = time.perf_counter() - before_setup
         on_reference = [True] * len(rows)
         correct, incorrect = Counter(), Counter()
         outputs_all, answers = [], []
         report = dict(epoch=epoch, batch=batch_idx, examples=len(rows), actions=0,
-                      chart_queries=0, query_seconds=0., explored=0, off_reference=0,
-                      dead_end_rejections=0, completed=0, oracle='R1')
-        # BU viability depends only on frontier count and available arities.
-        actions = contexts[0].problem.actions
-        nmax = max(x.sentence_length for x in states)
-        nonroot = sorted({a.arity - 1 for a in actions if a.kind == 1 and not a.root and a.arity > 1})
-        roots = {a.arity for a in actions if a.kind == 1 and a.root}
-        reachable = [i in roots for i in range(nmax + 1)]
-        for count in range(1, nmax + 1):
-            reachable[count] |= any(count >= step + 1 and reachable[count - step] for step in nonroot)
-
+                      chart_queries=0, oracle_queries=0, query_seconds=0., explored=0, off_reference=0,
+                      dead_end_rejections=0, completed=0, oracle=oracle_name,
+                      oracle_setup_seconds=setup_seconds)
+        if oracle_name == 'R3':
+            report.update(repair_seconds=0., repair_observed_actions=0,
+                          repair_deviations=0, repair_local_successes=0,
+                          repair_fallback_completions=0, repair_rejected_candidates=0)
+        guard = CompletionGuard(contexts[0].actions, max(x.sentence_length for x in states))
+        transition_indices = {action: i for i, action in enumerate(model.transitions)}
         def completable(state, action):
-            if contexts[0].system != 'bu':
-                return True
-            count = state.num_constituents() + state.sentence_length - state.word_position
-            arity = getattr(action, 'arity', 0)
-            return not arity or action.label[0] in model.root_labels or reachable[count - arity + 1]
+            return guard.allows(state, transition_indices[action])
 
         while states:
             logits, predictions, _ = model.predict(states, is_legal=False)
             targets, executed = [], []
+            rollout_answers = {}
+            if oracle_name == 'R2':
+                off = [i for i, reference in enumerate(on_reference) if not reference]
+                if off:
+                    before = time.perf_counter()
+                    answers_r2, search_stats = oracle_class.query_many(
+                        [contexts[i] for i in off], [states[i] for i in off], logits.detach()[off], rollout_settings)
+                    report['query_seconds'] += time.perf_counter() - before
+                    rollout_answers = dict(zip(off, answers_r2, strict=True))
+                    for key, value in search_stats.items():
+                        report['rollout_' + key] = report.get('rollout_' + key, 0) + value
+
             for index, (state, context, reference, predicted) in enumerate(zip(states, contexts, on_reference, predictions)):
                 if reference:
                     target = state.gold_sequence[state.num_transitions]
                 else:
-                    before = time.perf_counter()
-                    loss, target = context.query(state)
-                    report['query_seconds'] += time.perf_counter() - before
-                    report['chart_queries'] += 1
+                    if oracle_name == 'R2':
+                        answer = rollout_answers[index]
+                        loss, target = answer['loss'], model.transitions[answer['action']]
+                    else:
+                        before = time.perf_counter()
+                        loss, target = context.query(state)
+                        report['query_seconds'] += time.perf_counter() - before
+                    report['oracle_queries'] += 1
+                    report['chart_queries'] += int(oracle_name == 'R1')
                     report['off_reference'] += 1
                     if target is None or not math.isfinite(loss):
-                        raise RuntimeError('R1 has no complete continuation; no example may be dropped')
+                        raise RuntimeError(oracle_name + ' has no complete continuation; no example may be dropped')
                 if not target.is_legal(state, model):
                     raise RuntimeError('Illegal dynamic-oracle target')
                 targets.append(target)
@@ -93,6 +117,19 @@ def make_batch_step(policy, records=None):
             answers.extend(tensors[target] for target in targets)
             report['actions'] += len(states)
             next_states = model.bulk_apply(states, executed, fail=True)
+            if oracle_name == 'R3':
+                before_repair = time.perf_counter()
+                for context, previous, action, successor in zip(contexts, states, executed, next_states, strict=True):
+                    repair = context.observe(previous, action, successor)
+                    report['repair_observed_actions'] += 1
+                    if repair is not None:
+                        report['repair_deviations'] += 1
+                        report['repair_local_successes'] += int(not repair.fallback)
+                        report['repair_fallback_completions'] += int(repair.fallback)
+                        report['repair_rejected_candidates'] += len(repair.rejected)
+                        key = 'repair_rule_' + repair.rule
+                        report[key] = report.get(key, 0) + 1
+                report['repair_seconds'] += time.perf_counter() - before_repair
             keep = [i for i, state in enumerate(next_states) if not state.finished(model)]
             report['completed'] += len(next_states) - len(keep)
             states = [next_states[i] for i in keep]
