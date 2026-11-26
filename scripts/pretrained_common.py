@@ -43,6 +43,7 @@ def write(path, value):
 def source_signature():
     files = [ROOT / 'configs/experiment.json', ROOT / 'run.py',
              *sorted((ROOT / 'scripts').glob('*pretrained*.py')),
+             ROOT / 'scripts/parser_numerics.py',
              *sorted((ROOT / 'vendor/stanza/stanza').rglob('*.py')),
              *sorted((ROOT / 'support/spmrl').rglob('*.py')),
              *sorted((ROOT / 'oracles').glob('*.py')),
@@ -227,9 +228,17 @@ def parser_runtime(validation=None, batch_step=None):
     def train_batch(epoch, batch_idx, model, rows, tensors, process_outputs,
                     model_loss_function, oracle, args):
         mean_loss = lambda logits, targets: torch.nn.functional.cross_entropy(logits, targets, reduction='mean')
-        stats = (batch_step or batch)(epoch, batch_idx, model, rows, tensors, process_outputs, mean_loss, oracle, args)
-        if stats.nans or not torch.isfinite(torch.tensor(stats.epoch_loss)):
-            raise ValueError('Non-finite parser loss')
+        from parser_numerics import (NumericalFailure, clip_grad_norm_checked,
+                                     run_with_decoder_recovery)
+        def compute():
+            stats = (batch_step or batch)(epoch, batch_idx, model, rows, tensors, process_outputs, mean_loss, oracle, args)
+            if stats.nans or not torch.isfinite(torch.tensor(stats.epoch_loss)):
+                raise NumericalFailure('Non-finite parser loss')
+            clip_grad_norm_checked(model.parameters(), 5.)
+            return stats
+        record = validation.with_name('numerical-recovery.jsonl') if validation else None
+        stats = run_with_decoder_recovery(model, compute, rng_state, restore_rng,
+                                         record=record, epoch=epoch, batch=batch_idx)
         for name, parameter in model.named_parameters():
             if name.startswith('bert_model.'):
                 if parameter.requires_grad and parameter.grad is not None and bool(parameter.grad.abs().sum()):
@@ -237,7 +246,6 @@ def parser_runtime(validation=None, batch_step=None):
                 if not parameter.requires_grad and parameter.grad is not None:
                     checks['frozen_base_has_gradient'] = True
                     raise ValueError('Frozen transformer base received a gradient')
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 5., error_if_nonfinite=True)
         return stats
 
     def save(self, filename, save_optimizer=True):

@@ -44,6 +44,12 @@ class AlignmentTests(unittest.TestCase):
                 fixed = b'build_peft_wrapper(bert_model, args, tlogger, adapter_name=peft_name)'
                 self.assertEqual(source.count(fixed), 1)
                 source = source.replace(fixed, b'build_peft_wrapper(bert_model, temp_args, tlogger, adapter_name=peft_name)')
+            if name == 'models/constituency/lstm_model.py':
+                # An explicit dtype permits exceptional FP64 decoder replay;
+                # FP32 allocation and all model equations remain unchanged.
+                fixed = b'out = torch.zeros(len(children_lists), self.hidden_size, device=flat_hx.device, dtype=flat_hx.dtype)'
+                self.assertEqual(source.count(fixed), 1)
+                source = source.replace(fixed, b'out = torch.zeros(len(children_lists), self.hidden_size, device=flat_hx.device)')
             self.assertEqual(hashlib.sha256(source).hexdigest(), expected, name)
 
     def test_td_stays_completable_at_open_limit(self):

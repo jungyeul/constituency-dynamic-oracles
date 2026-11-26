@@ -33,6 +33,8 @@ Each parser trains for **exactly ten complete passes**, with a two-layer width-5
 
 ## Reproduction
 
+The shared parser runtime retries a non-finite minibatch once with FP64 recursive decoder computation. It clears the rejected gradients and restores the pre-batch random state before replay. The pretrained encoder, frozen transformer, FP32 LoRA adapters, action inventories, oracle budgets, exploration and learning rates are unchanged. Decoder weights and clipped gradients return to FP32 before the single optimizer update. Finite batches use the original computation unchanged. Recovery events and both attempts' time are recorded in ignored run outputs; examples are never skipped. This safeguard is shared by static, R1, R2 and R3. When deriving coverage from batch records, retain the successful last attempt for a recovered epoch/batch pair; include rejected-attempt time in computational cost.
+
 Install a compatible CUDA PyTorch build (at least 2.6; the current runs use 2.6.0 with CUDA 12.4), then:
 
 ```bash

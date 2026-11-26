@@ -1006,7 +1006,7 @@ class LSTMModel(BaseModel, nn.Module):
             index_expanded = index.unsqueeze(1).expand(-1, self.hidden_size)
 
             # amax over each group: (num_groups, hidden_size)
-            out = torch.zeros(len(children_lists), self.hidden_size, device=flat_hx.device)
+            out = torch.zeros(len(children_lists), self.hidden_size, device=flat_hx.device, dtype=flat_hx.dtype)
             out.scatter_reduce_(0, index_expanded, flat_hx, reduce="amax", include_self=False)
 
             out = self.lstm_input_dropout(out)
