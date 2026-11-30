@@ -24,3 +24,7 @@ __pycache__/
 /runtime/import_bu.py
 /runtime/worker.py
 /tests/test_queue_memory.py
+
+# Generated reports and archived run outputs are local, not repository contents.
+/results/
+/artifacts/

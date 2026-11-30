@@ -4,7 +4,7 @@ The main SPMRL protocol matches the pretrained/predicted-POS training conditions
 
 ## Data and input
 
-Use the full (largest available) SPMRL training split for Basque, French, German, Hebrew, Hungarian, Korean, Polish and Swedish. Hebrew and Swedish use Train5k as their largest available split. Prepared trees are `data/spmrl/LANGUAGE/{train,dev,test}.mrg`; preparation is recorded in `data/manifest.json`. Licensed data remain private and must be removed before public release. Penn data/results are archival.
+Use the full (largest available) SPMRL training split for Basque, French, German, Hebrew, Hungarian, Korean, Polish and Swedish. Hebrew and Swedish use Train5k as their largest available split. Prepared trees are `data/spmrl/LANGUAGE/{train,dev,test}.mrg`; preparation is recorded in `data/manifest.json`. Licensed data remain private and must be removed before public release.
 
 Sentence and token boundaries are supplied. A separate tagger predicts XPOS; parsing actions construct phrase structure and SHIFT copies a complete supplied POS preterminal. Training-set tags are in-sample predictions of the final full-training-split tagger. POS inference masks all gold labels. Both parsers use identical cached tags. Gold phrase structure provides supervised oracle targets; gold POS is restored only in a separate scoring copy after decoding.
 
@@ -58,7 +58,7 @@ python scripts/aggregate_pretrained.py
 
 Pass `--resources /path/to/assets` and `--output /path/to/runs` to relocate assets/results. These commands do not encode a machine-specific GPU schedule. Outputs are `outputs/pretrained/shared_pos/LANGUAGE/1111/` and `outputs/pretrained/static/SYSTEM/LANGUAGE/seed_1111/`. Both EVALB and JP-EVALB score all test sentences. Raw predictions preserve predicted POS; phrase-scoring exports restore reference POS after decoding. EVALB uses the bundled `COLLINS.prm` and expanded buffers from `configs/scoring.json` without changing scoring rules.
 
-## Oracle comparisons and results
+## Oracle training
 
 Oracle order is **R1 Reachability, R2 Rollout, R3 Repair**. Static, R1, R2 and R3 training are implemented for both parsers. R1 computes exact minimum reachable raw labeled-span multiset loss under the existing inventory and guards. It shares the POS inputs and every parser setting with the static baselines. The dynamic conditions share one teacher-forcing pass followed by nine passes with 0.5 model exploration and mean single-target action cross-entropy. See [oracle details and validation](oracles/README.md).
 
@@ -69,17 +69,13 @@ python run.py --oracle R1 --stage parse --systems bu td --datasets spmrl
 
 R1 outputs are `outputs/pretrained/R1/SYSTEM/LANGUAGE/seed_1111/`; shared POS stays in the existing cache. Each model starts from the same seeded initialization, without loading a trained static parser. Report both EVALB and JP-EVALB only after training and scoring complete. The notebooks define the canonical traversals; paired TD reconstructs all prepared training/development/test trees exactly.
 
-[Pretrained results](results/pretrained/spmrl-table.md) show only the new matched runs, with placeholders until completed. Earlier [paired lexical results](results/paired/spmrl-table.md), [bare-word results](results/spmrl-table.md), and [Penn results](results/penn-table.md) remain separate. The former paired pipeline is reproduced by `scripts/run_lexical_paired.py` and `configs/paired-lexical.json`; those old scores are not substituted for retraining.
-
-The [oracle comparison](results/pretrained/oracle-comparison.md) reports Static,
-R1, R2 and R3 for both BU and TD using EVALB_SPMRL only. Its
-[result records](results/pretrained/oracle-results.json) retain unrounded bracket
-totals and auxiliary EVALB/JP-EVALB scores. Unavailable completed scores remain
-placeholders. Refresh the portable result snapshot with:
+Evaluation tables, score snapshots, prediction archives and checkpoints are generated locally and are not versioned. Optional summaries can be generated from completed runs with:
 
 ```bash
 python scripts/aggregate_oracles.py --runs outputs/pretrained
 ```
+
+These reports are written to the ignored `results/` directory.
 
 After preparing the shared POS inputs, reproduce all four oracle conditions
 with the same parser settings:
@@ -90,7 +86,7 @@ for oracle in static R1 R2 R3; do
 done
 ```
 
-Run checks with `python -m unittest discover -s tests -v`. Keep scheduling, host paths, process records and monitoring outside Git. This repository contains reproduction code, configurations, preparation, notebooks and reported results only.
+Run checks with `python -m unittest discover -s tests -v`. Keep scheduling, host paths, process records and monitoring outside Git. This repository contains parser and oracle implementations, configurations, data preparation, notebooks, tests, and training/evaluation commands. Generated outputs remain local and ignored.
 
 ### R2 rollout training
 
