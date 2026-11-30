@@ -8,7 +8,7 @@ import math
 import random
 
 from .structure import (ConstituentContext, CompletionGuard, simple_copy,
-                        structural_key, structural_completion, tree_loss)
+                        structural_key, transition_budget, tree_loss)
 
 
 class SearchLimitExceeded(RuntimeError):
@@ -123,8 +123,29 @@ class StanzaRolloutAdapter:
             [(self.model.get_word(state.get_word(i)).children[0].label,
               self.model.get_word(state.get_word(i)).label) for i in range(state.sentence_length)]
             for state in states]
+        from stanza.models.constituency.canonical_top_down import CanonicalNT
+        from stanza.models.constituency.parse_transitions import TransitionScheme
+        self.legal_groups = None
+        if self.model.transition_scheme == TransitionScheme.CANONICAL_PAIRED_TOP_DOWN:
+            groups = {}
+            for i, transition in enumerate(self.model.transitions):
+                # Paired TD's exact CanonicalNT class tests the proposed label
+                # only for root membership; other actions stay separate.
+                key = ('nt', contexts[0].actions[i].root) if type(transition) is CanonicalNT else ('action', i)
+                groups.setdefault(key, []).append(i)
+            self.legal_groups = tuple(tuple(group) for group in groups.values())
+        actions = contexts[0].actions
+        self.shift_ids = tuple(i for i, action in enumerate(actions) if action.kind == 0)
+        self.root_ids = tuple(i for i, action in enumerate(actions) if action.kind == 1 and action.root)
+        self.branch_ids = tuple(i for i, action in enumerate(actions) if action.kind == 1 and not action.root and action.arity > 1)
+        self.td_tail_ids = tuple(sorted((i for i, action in enumerate(actions) if action.kind != 0),
+                                       key=lambda i: ({4: 0, 3: 1, 2: 2}.get(actions[i].kind, 3), i)))
 
     def legal_ids(self, state):
+        if self.legal_groups is not None:
+            transitions = self.model.transitions
+            return sorted(i for group in self.legal_groups
+                          if transitions[group[0]].is_legal(state, self.model) for i in group)
         return [i for i, a in enumerate(self.model.transitions) if a.is_legal(state, self.model)]
 
     def completable(self, state, action):
@@ -142,9 +163,16 @@ class StanzaRolloutAdapter:
             return self.ranker(states)
         if not hasattr(self.model, 'parameters'):
             return [list(self.action_ids) for _ in states]
+        from stanza.models.constituency.lstm_model import LSTMModel
+        direct_forward = getattr(self.model.predict, '__func__', None) is LSTMModel.predict
         result, cap = [], self.settings['max_live_states']
         for start in range(0, len(states), cap):
-            logits, _, _ = self.model.predict(states[start:start + cap], is_legal=False)
+            # Identical logits; omit predict's unused argmax/score outputs and
+            # their extra host transfer. Custom predictors keep their API.
+            if direct_forward:
+                logits = self.model.forward(states[start:start + cap])
+            else:
+                logits, _, _ = self.model.predict(states[start:start + cap], is_legal=False)
             result.extend(logits.argsort(descending=True, stable=True).tolist())
             self.model_forwards += 1
         return result
@@ -173,8 +201,29 @@ class StanzaRolloutAdapter:
         if key in self.tail_cache:
             tree, count = self.tail_cache[key]
             return tree, count, True
-        sequence, tree = structural_completion(state, self.model, self.contexts[0].actions, self.guard)
-        count = len(sequence)
+        simple, current = simple_copy(state, self.model)
+        initial_steps = current.num_transitions
+        limit = transition_budget(current, simple)
+        actions = self.contexts[0].actions
+        while not current.finished(simple):
+            if current.num_transitions >= limit:
+                raise RuntimeError('Structural tail exceeded the unchanged transition guard')
+            def legal(i):
+                return simple.transitions[i].is_legal(current, simple) and self.guard.allows(current, i)
+            # Evaluate the unchanged policy in its exact priority order.
+            chosen = next((i for i in self.shift_ids if legal(i)), None)
+            if chosen is None and self.guard.bu:
+                chosen = next((i for i in self.root_ids if legal(i)), None)
+                if chosen is None:
+                    count = current.num_constituents()
+                    chosen = next((i for i in self.branch_ids if legal(i)
+                                   and self.guard.distance[count - actions[i].arity + 1] + 1 == self.guard.distance[count]), None)
+            elif chosen is None:
+                chosen = next((i for i in self.td_tail_ids if legal(i)), None)
+            if chosen is None:
+                raise RuntimeError('No legal structural completion')
+            current = simple.bulk_apply([current], [simple.transitions[chosen]], fail=True)[0]
+        tree, count = current.get_tree(simple), current.num_transitions - initial_steps
         self.tail_cache[key] = (tree, count)
         return tree, count, False
 

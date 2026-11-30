@@ -112,316 +112,500 @@
   ],
   "results": [
     {
-      "language": "basque",
       "system": "bu",
-      "seed": 1111,
+      "language": "basque",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 89.54533964103861,
+          "matched_brackets": 12398,
+          "gold_brackets": 13812,
+          "predicted_brackets": 13879,
+          "sentences": 946
+        },
+        "evalb": {
+          "f1_percent": 89.54533964103861,
+          "matched_brackets": 12398,
+          "gold_brackets": 13812,
+          "predicted_brackets": 13879,
+          "sentences": 946
+        },
+        "jp_evalb": {
+          "f1_percent": 89.54533964103861,
+          "matched_brackets": 12398,
+          "gold_brackets": 13812,
+          "predicted_brackets": 13879,
+          "sentences": 946
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 5,
       "best_dev_f1": 89.77091902603055,
-      "test": {
-        "evalb": {
-          "f1_percent": 89.54533964103861,
-          "matched_brackets": 12398,
-          "gold_brackets": 13812,
-          "predicted_brackets": 13879,
-          "sentences": 946
-        },
-        "jp_evalb": {
-          "f1_percent": 89.54533964103861,
-          "matched_brackets": 12398,
-          "gold_brackets": 13812,
-          "predicted_brackets": 13879,
-          "sentences": 946
-        }
-      }
+      "seed": 1111
     },
     {
-      "language": "basque",
-      "system": "td",
-      "seed": 1111,
-      "parser_passes": 10,
-      "best_epoch": 10,
-      "best_dev_f1": 89.41894915049278,
-      "test": {
-        "evalb": {
-          "f1_percent": 89.0906449738524,
-          "matched_brackets": 12266,
-          "gold_brackets": 13812,
-          "predicted_brackets": 13724,
-          "sentences": 946
-        },
-        "jp_evalb": {
-          "f1_percent": 89.0906449738524,
-          "matched_brackets": 12266,
-          "gold_brackets": 13812,
-          "predicted_brackets": 13724,
-          "sentences": 946
-        }
-      }
-    },
-    {
-      "language": "french",
       "system": "bu",
-      "seed": 1111,
+      "language": "french",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 87.54279381790117,
+          "matched_brackets": 44238,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50476,
+          "sentences": 2541
+        },
+        "evalb": {
+          "f1_percent": 87.54279381790117,
+          "matched_brackets": 44238,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50476,
+          "sentences": 2541
+        },
+        "jp_evalb": {
+          "f1_percent": 87.54279381790117,
+          "matched_brackets": 44238,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50476,
+          "sentences": 2541
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 7,
       "best_dev_f1": 87.2060368707613,
-      "test": {
-        "evalb": {
-          "f1_percent": 87.54279381790117,
-          "matched_brackets": 44238,
-          "gold_brackets": 50590,
-          "predicted_brackets": 50476,
-          "sentences": 2541
-        },
-        "jp_evalb": {
-          "f1_percent": 87.54279381790117,
-          "matched_brackets": 44238,
-          "gold_brackets": 50590,
-          "predicted_brackets": 50476,
-          "sentences": 2541
-        }
-      }
+      "seed": 1111
     },
     {
-      "language": "german",
       "system": "bu",
-      "seed": 1111,
+      "language": "german",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 90.93079688047442,
+          "matched_brackets": 35037,
+          "gold_brackets": 38597,
+          "predicted_brackets": 38466,
+          "sentences": 5000
+        },
+        "evalb": {
+          "f1_percent": 90.93079688047442,
+          "matched_brackets": 35037,
+          "gold_brackets": 38597,
+          "predicted_brackets": 38466,
+          "sentences": 5000
+        },
+        "jp_evalb": {
+          "f1_percent": 90.93079688047442,
+          "matched_brackets": 35037,
+          "gold_brackets": 38597,
+          "predicted_brackets": 38466,
+          "sentences": 5000
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 7,
       "best_dev_f1": 93.94909775234858,
-      "test": {
-        "evalb": {
-          "f1_percent": 90.93079688047442,
-          "matched_brackets": 35037,
-          "gold_brackets": 38597,
-          "predicted_brackets": 38466,
-          "sentences": 5000
-        },
-        "jp_evalb": {
-          "f1_percent": 90.93079688047442,
-          "matched_brackets": 35037,
-          "gold_brackets": 38597,
-          "predicted_brackets": 38466,
-          "sentences": 5000
-        }
-      }
+      "seed": 1111
     },
     {
-      "language": "hebrew",
       "system": "bu",
-      "seed": 1111,
+      "language": "hebrew",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 93.39036681120356,
+          "matched_brackets": 31876,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34214,
+          "sentences": 716
+        },
+        "evalb": {
+          "f1_percent": 93.39036681120356,
+          "matched_brackets": 31876,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34214,
+          "sentences": 716
+        },
+        "jp_evalb": {
+          "f1_percent": 93.39036681120356,
+          "matched_brackets": 31876,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34214,
+          "sentences": 716
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 10,
       "best_dev_f1": 94.4025406907503,
-      "test": {
-        "evalb": {
-          "f1_percent": 93.39036681120356,
-          "matched_brackets": 31876,
-          "gold_brackets": 34050,
-          "predicted_brackets": 34214,
-          "sentences": 716
-        },
-        "jp_evalb": {
-          "f1_percent": 93.39036681120356,
-          "matched_brackets": 31876,
-          "gold_brackets": 34050,
-          "predicted_brackets": 34214,
-          "sentences": 716
-        }
-      }
+      "seed": 1111
     },
     {
-      "language": "hebrew",
-      "system": "td",
-      "seed": 1111,
-      "parser_passes": 10,
-      "best_epoch": 9,
-      "best_dev_f1": 94.7941461694437,
-      "test": {
-        "evalb": {
-          "f1_percent": 93.65246669594495,
-          "matched_brackets": 31987,
-          "gold_brackets": 34050,
-          "predicted_brackets": 34260,
-          "sentences": 716
-        },
-        "jp_evalb": {
-          "f1_percent": 93.65246669594495,
-          "matched_brackets": 31987,
-          "gold_brackets": 34050,
-          "predicted_brackets": 34260,
-          "sentences": 716
-        }
-      }
-    },
-    {
-      "language": "hungarian",
       "system": "bu",
-      "seed": 1111,
+      "language": "hungarian",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 93.17435082140965,
+          "matched_brackets": 17582,
+          "gold_brackets": 18942,
+          "predicted_brackets": 18798,
+          "sentences": 1009
+        },
+        "evalb": {
+          "f1_percent": 93.17435082140965,
+          "matched_brackets": 17582,
+          "gold_brackets": 18942,
+          "predicted_brackets": 18798,
+          "sentences": 1009
+        },
+        "jp_evalb": {
+          "f1_percent": 93.17435082140965,
+          "matched_brackets": 17582,
+          "gold_brackets": 18942,
+          "predicted_brackets": 18798,
+          "sentences": 1009
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 6,
       "best_dev_f1": 92.56965944272446,
-      "test": {
-        "evalb": {
-          "f1_percent": 93.17435082140965,
-          "matched_brackets": 17582,
-          "gold_brackets": 18942,
-          "predicted_brackets": 18798,
-          "sentences": 1009
-        },
-        "jp_evalb": {
-          "f1_percent": 93.17435082140965,
-          "matched_brackets": 17582,
-          "gold_brackets": 18942,
-          "predicted_brackets": 18798,
-          "sentences": 1009
-        }
-      }
+      "seed": 1111
     },
     {
-      "language": "hungarian",
-      "system": "td",
-      "seed": 1111,
-      "parser_passes": 10,
-      "best_epoch": 9,
-      "best_dev_f1": 92.79720407011668,
-      "test": {
-        "evalb": {
-          "f1_percent": 93.62186788154898,
-          "matched_brackets": 17673,
-          "gold_brackets": 18942,
-          "predicted_brackets": 18812,
-          "sentences": 1009
-        },
-        "jp_evalb": {
-          "f1_percent": 93.62186788154898,
-          "matched_brackets": 17673,
-          "gold_brackets": 18942,
-          "predicted_brackets": 18812,
-          "sentences": 1009
-        }
-      }
-    },
-    {
-      "language": "korean",
       "system": "bu",
-      "seed": 1111,
+      "language": "korean",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 87.13559250802011,
+          "matched_brackets": 31100,
+          "gold_brackets": 35692,
+          "predicted_brackets": 35691,
+          "sentences": 2287
+        },
+        "evalb": {
+          "f1_percent": 87.13559250802011,
+          "matched_brackets": 31100,
+          "gold_brackets": 35692,
+          "predicted_brackets": 35691,
+          "sentences": 2287
+        },
+        "jp_evalb": {
+          "f1_percent": 87.13559250802011,
+          "matched_brackets": 31100,
+          "gold_brackets": 35692,
+          "predicted_brackets": 35691,
+          "sentences": 2287
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 2,
       "best_dev_f1": 87.67425723837759,
-      "test": {
-        "evalb": {
-          "f1_percent": 87.13559250802011,
-          "matched_brackets": 31100,
-          "gold_brackets": 35692,
-          "predicted_brackets": 35691,
-          "sentences": 2287
-        },
-        "jp_evalb": {
-          "f1_percent": 87.13559250802011,
-          "matched_brackets": 31100,
-          "gold_brackets": 35692,
-          "predicted_brackets": 35691,
-          "sentences": 2287
-        }
-      }
+      "seed": 1111
     },
     {
-      "language": "polish",
       "system": "bu",
-      "seed": 1111,
+      "language": "polish",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 96.38205499276411,
+          "matched_brackets": 21312,
+          "gold_brackets": 22125,
+          "predicted_brackets": 22099,
+          "sentences": 822
+        },
+        "evalb": {
+          "f1_percent": 96.38205499276411,
+          "matched_brackets": 21312,
+          "gold_brackets": 22125,
+          "predicted_brackets": 22099,
+          "sentences": 822
+        },
+        "jp_evalb": {
+          "f1_percent": 96.38205499276411,
+          "matched_brackets": 21312,
+          "gold_brackets": 22125,
+          "predicted_brackets": 22099,
+          "sentences": 822
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 10,
       "best_dev_f1": 96.72038769300124,
-      "test": {
-        "evalb": {
-          "f1_percent": 96.38205499276411,
-          "matched_brackets": 21312,
-          "gold_brackets": 22125,
-          "predicted_brackets": 22099,
-          "sentences": 822
-        },
-        "jp_evalb": {
-          "f1_percent": 96.38205499276411,
-          "matched_brackets": 21312,
-          "gold_brackets": 22125,
-          "predicted_brackets": 22099,
-          "sentences": 822
-        }
-      }
+      "seed": 1111
     },
     {
-      "language": "polish",
-      "system": "td",
-      "seed": 1111,
-      "parser_passes": 10,
-      "best_epoch": 7,
-      "best_dev_f1": 96.65069617832962,
-      "test": {
-        "evalb": {
-          "f1_percent": 96.46925858951175,
-          "matched_brackets": 21339,
-          "gold_brackets": 22125,
-          "predicted_brackets": 22115,
-          "sentences": 822
-        },
-        "jp_evalb": {
-          "f1_percent": 96.46925858951175,
-          "matched_brackets": 21339,
-          "gold_brackets": 22125,
-          "predicted_brackets": 22115,
-          "sentences": 822
-        }
-      }
-    },
-    {
-      "language": "swedish",
       "system": "bu",
-      "seed": 1111,
+      "language": "swedish",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 89.40443213296399,
+          "matched_brackets": 7746,
+          "gold_brackets": 8692,
+          "predicted_brackets": 8636,
+          "sentences": 666
+        },
+        "evalb": {
+          "f1_percent": 89.40443213296399,
+          "matched_brackets": 7746,
+          "gold_brackets": 8692,
+          "predicted_brackets": 8636,
+          "sentences": 666
+        },
+        "jp_evalb": {
+          "f1_percent": 89.40443213296399,
+          "matched_brackets": 7746,
+          "gold_brackets": 8692,
+          "predicted_brackets": 8636,
+          "sentences": 666
+        }
+      },
       "parser_passes": 10,
       "best_epoch": 10,
       "best_dev_f1": 85.23305914610263,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "basque",
       "test": {
+        "evalb_spmrl": {
+          "f1_percent": 89.0906449738524,
+          "matched_brackets": 12266,
+          "gold_brackets": 13812,
+          "predicted_brackets": 13724,
+          "sentences": 946
+        },
         "evalb": {
-          "f1_percent": 89.40443213296399,
-          "matched_brackets": 7746,
+          "f1_percent": 89.0906449738524,
+          "matched_brackets": 12266,
+          "gold_brackets": 13812,
+          "predicted_brackets": 13724,
+          "sentences": 946
+        },
+        "jp_evalb": {
+          "f1_percent": 89.0906449738524,
+          "matched_brackets": 12266,
+          "gold_brackets": 13812,
+          "predicted_brackets": 13724,
+          "sentences": 946
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 10,
+      "best_dev_f1": 89.41894915049278,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "french",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 87.82883337788735,
+          "matched_brackets": 44354,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50411,
+          "sentences": 2541
+        },
+        "evalb": {
+          "f1_percent": 87.82883337788735,
+          "matched_brackets": 44354,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50411,
+          "sentences": 2541
+        },
+        "jp_evalb": {
+          "f1_percent": 87.82883337788735,
+          "matched_brackets": 44354,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50411,
+          "sentences": 2541
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 4,
+      "best_dev_f1": 88.05669954985154,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "german",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 91.9627539059942,
+          "matched_brackets": 35110,
+          "gold_brackets": 38597,
+          "predicted_brackets": 37760,
+          "sentences": 5000
+        },
+        "evalb": {
+          "f1_percent": 91.9627539059942,
+          "matched_brackets": 35110,
+          "gold_brackets": 38597,
+          "predicted_brackets": 37760,
+          "sentences": 5000
+        },
+        "jp_evalb": {
+          "f1_percent": 91.9627539059942,
+          "matched_brackets": 35110,
+          "gold_brackets": 38597,
+          "predicted_brackets": 37760,
+          "sentences": 5000
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 10,
+      "best_dev_f1": 94.17929773783229,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "hebrew",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 93.65246669594495,
+          "matched_brackets": 31987,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34260,
+          "sentences": 716
+        },
+        "evalb": {
+          "f1_percent": 93.65246669594495,
+          "matched_brackets": 31987,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34260,
+          "sentences": 716
+        },
+        "jp_evalb": {
+          "f1_percent": 93.65246669594495,
+          "matched_brackets": 31987,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34260,
+          "sentences": 716
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 9,
+      "best_dev_f1": 94.7941461694437,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "hungarian",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 93.62186788154898,
+          "matched_brackets": 17673,
+          "gold_brackets": 18942,
+          "predicted_brackets": 18812,
+          "sentences": 1009
+        },
+        "evalb": {
+          "f1_percent": 93.62186788154898,
+          "matched_brackets": 17673,
+          "gold_brackets": 18942,
+          "predicted_brackets": 18812,
+          "sentences": 1009
+        },
+        "jp_evalb": {
+          "f1_percent": 93.62186788154898,
+          "matched_brackets": 17673,
+          "gold_brackets": 18942,
+          "predicted_brackets": 18812,
+          "sentences": 1009
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 9,
+      "best_dev_f1": 92.79720407011668,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "korean",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 85.82363704934978,
+          "matched_brackets": 30721,
+          "gold_brackets": 35692,
+          "predicted_brackets": 35899,
+          "sentences": 2287
+        },
+        "evalb": {
+          "f1_percent": 85.82363704934978,
+          "matched_brackets": 30721,
+          "gold_brackets": 35692,
+          "predicted_brackets": 35899,
+          "sentences": 2287
+        },
+        "jp_evalb": {
+          "f1_percent": 85.82363704934978,
+          "matched_brackets": 30721,
+          "gold_brackets": 35692,
+          "predicted_brackets": 35899,
+          "sentences": 2287
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 9,
+      "best_dev_f1": 86.30246942726285,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "polish",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 96.46925858951175,
+          "matched_brackets": 21339,
+          "gold_brackets": 22125,
+          "predicted_brackets": 22115,
+          "sentences": 822
+        },
+        "evalb": {
+          "f1_percent": 96.46925858951175,
+          "matched_brackets": 21339,
+          "gold_brackets": 22125,
+          "predicted_brackets": 22115,
+          "sentences": 822
+        },
+        "jp_evalb": {
+          "f1_percent": 96.46925858951175,
+          "matched_brackets": 21339,
+          "gold_brackets": 22125,
+          "predicted_brackets": 22115,
+          "sentences": 822
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 7,
+      "best_dev_f1": 96.65069617832962,
+      "seed": 1111
+    },
+    {
+      "system": "td",
+      "language": "swedish",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 89.42402315484804,
+          "matched_brackets": 7724,
           "gold_brackets": 8692,
-          "predicted_brackets": 8636,
+          "predicted_brackets": 8583,
+          "sentences": 666
+        },
+        "evalb": {
+          "f1_percent": 89.42402315484804,
+          "matched_brackets": 7724,
+          "gold_brackets": 8692,
+          "predicted_brackets": 8583,
           "sentences": 666
         },
         "jp_evalb": {
-          "f1_percent": 89.40443213296399,
-          "matched_brackets": 7746,
+          "f1_percent": 89.42402315484804,
+          "matched_brackets": 7724,
           "gold_brackets": 8692,
-          "predicted_brackets": 8636,
+          "predicted_brackets": 8583,
           "sentences": 666
         }
-      }
-    },
-    {
-      "language": "swedish",
-      "system": "td",
-      "seed": 1111,
+      },
       "parser_passes": 10,
       "best_epoch": 9,
       "best_dev_f1": 86.40209904886848,
-      "test": {
-        "evalb": {
-          "f1_percent": 89.42402315484804,
-          "matched_brackets": 7724,
-          "gold_brackets": 8692,
-          "predicted_brackets": 8583,
-          "sentences": 666
-        },
-        "jp_evalb": {
-          "f1_percent": 89.42402315484804,
-          "matched_brackets": 7724,
-          "gold_brackets": 8692,
-          "predicted_brackets": 8583,
-          "sentences": 666
-        }
-      }
+      "seed": 1111
     }
   ]
 }
