@@ -100,8 +100,8 @@ model rollouts with a documented bounded search, without calling R1. See
 [the rollout protocol](oracles/R2.md) for pruning, horizons, terminal completion,
 upper-bound interpretation, and exact short-instance audits.
 
-R2 includes the verified execution optimizations used in the completed-pass
-continuations: grouped equivalent TD legality checks, unchanged-priority tail
+R2 includes verified execution optimizations: shared legality checks for
+equivalent TD openings and BU reductions, unchanged-priority tail
 execution, and omission of unused hypothetical prediction outputs. Oracle
 costs, targets, search budgets and shared training conditions are preserved.
 

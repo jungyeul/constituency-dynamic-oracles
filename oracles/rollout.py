@@ -124,7 +124,7 @@ class StanzaRolloutAdapter:
               self.model.get_word(state.get_word(i)).label) for i in range(state.sentence_length)]
             for state in states]
         from stanza.models.constituency.canonical_top_down import CanonicalNT
-        from stanza.models.constituency.parse_transitions import TransitionScheme
+        from stanza.models.constituency.parse_transitions import TransitionScheme, Reduce
         self.legal_groups = None
         if self.model.transition_scheme == TransitionScheme.CANONICAL_PAIRED_TOP_DOWN:
             groups = {}
@@ -132,6 +132,13 @@ class StanzaRolloutAdapter:
                 # Paired TD's exact CanonicalNT class tests the proposed label
                 # only for root membership; other actions stay separate.
                 key = ('nt', contexts[0].actions[i].root) if type(transition) is CanonicalNT else ('action', i)
+                groups.setdefault(key, []).append(i)
+            self.legal_groups = tuple(tuple(group) for group in groups.values())
+        if self.model.transition_scheme == TransitionScheme.BOTTOM_UP:
+            groups = {}
+            for i, transition in enumerate(self.model.transitions):
+                # Exact Reduce legality is independent of the non-root label.
+                key = ('reduce', transition.arity, contexts[0].actions[i].root) if type(transition) is Reduce else ('action', i)
                 groups.setdefault(key, []).append(i)
             self.legal_groups = tuple(tuple(group) for group in groups.values())
         actions = contexts[0].actions

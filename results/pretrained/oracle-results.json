@@ -1139,15 +1139,65 @@
       "oracle": "R2",
       "system": "bu",
       "language": "german",
-      "status": "pending",
-      "test": null
+      "status": "complete",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 91.50378310214376,
+          "matched_brackets": 34830,
+          "gold_brackets": 38597,
+          "predicted_brackets": 37531,
+          "sentences": 5000
+        },
+        "evalb": {
+          "f1_percent": 91.50378310214376,
+          "matched_brackets": 34830,
+          "gold_brackets": 38597,
+          "predicted_brackets": 37531,
+          "sentences": 5000
+        },
+        "jp_evalb": {
+          "f1_percent": 91.50378310214376,
+          "matched_brackets": 34830,
+          "gold_brackets": 38597,
+          "predicted_brackets": 37531,
+          "sentences": 5000
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 9,
+      "best_dev_f1": 94.03368888753633
     },
     {
       "oracle": "R2",
       "system": "bu",
       "language": "hebrew",
-      "status": "pending",
-      "test": null
+      "status": "complete",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 92.86695519874739,
+          "matched_brackets": 31435,
+          "gold_brackets": 34050,
+          "predicted_brackets": 33649,
+          "sentences": 716
+        },
+        "evalb": {
+          "f1_percent": 92.86695519874739,
+          "matched_brackets": 31435,
+          "gold_brackets": 34050,
+          "predicted_brackets": 33649,
+          "sentences": 716
+        },
+        "jp_evalb": {
+          "f1_percent": 92.86695519874739,
+          "matched_brackets": 31435,
+          "gold_brackets": 34050,
+          "predicted_brackets": 33649,
+          "sentences": 716
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 10,
+      "best_dev_f1": 94.07708903271724
     },
     {
       "oracle": "R2",
@@ -1313,8 +1363,33 @@
       "oracle": "R2",
       "system": "td",
       "language": "french",
-      "status": "pending",
-      "test": null
+      "status": "complete",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 87.74864331279701,
+          "matched_brackets": 44224,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50207,
+          "sentences": 2541
+        },
+        "evalb": {
+          "f1_percent": 87.74864331279701,
+          "matched_brackets": 44224,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50207,
+          "sentences": 2541
+        },
+        "jp_evalb": {
+          "f1_percent": 87.74864331279701,
+          "matched_brackets": 44224,
+          "gold_brackets": 50590,
+          "predicted_brackets": 50207,
+          "sentences": 2541
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 9,
+      "best_dev_f1": 87.71997086224744
     },
     {
       "oracle": "R2",
@@ -1352,8 +1427,33 @@
       "oracle": "R2",
       "system": "td",
       "language": "hebrew",
-      "status": "pending",
-      "test": null
+      "status": "complete",
+      "test": {
+        "evalb_spmrl": {
+          "f1_percent": 90.6088392507931,
+          "matched_brackets": 31275,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34983,
+          "sentences": 716
+        },
+        "evalb": {
+          "f1_percent": 90.6088392507931,
+          "matched_brackets": 31275,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34983,
+          "sentences": 716
+        },
+        "jp_evalb": {
+          "f1_percent": 90.6088392507931,
+          "matched_brackets": 31275,
+          "gold_brackets": 34050,
+          "predicted_brackets": 34983,
+          "sentences": 716
+        }
+      },
+      "parser_passes": 10,
+      "best_epoch": 9,
+      "best_dev_f1": 93.29750446025417
     },
     {
       "oracle": "R2",

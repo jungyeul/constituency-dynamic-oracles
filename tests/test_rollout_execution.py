@@ -60,6 +60,33 @@ def fixture(system, n):
 
 
 class RolloutExecutionTests(unittest.TestCase):
+    def test_bu_grouping_reduces_checks_and_preserves_custom_action_rules(self):
+        model, gold, _, state = fixture('bu', 3)
+        class CustomReduce(Reduce):
+            def is_legal(self, state, model):
+                return self.label[0] == 'ALLOWED' and super().is_legal(state, model)
+        model.transitions.extend([CustomReduce('ALLOWED', 2), CustomReduce('DENIED', 2)])
+        shift = next(a for a in model.transitions if isinstance(a, Shift))
+        for _ in range(3):
+            state = model.bulk_apply([state], [shift], fail=True)[0]
+        context = rollout.RolloutOracle(model, gold)
+        optimized = rollout.StanzaRolloutAdapter([context], SETTINGS)
+        reference = ReferenceAdapter([context], SETTINGS)
+        calls = [0]
+        original = Reduce.is_legal
+        def counted(action, current, parser):
+            calls[0] += 1
+            return original(action, current, parser)
+        with patch.object(Reduce, 'is_legal', counted):
+            expected = reference.legal_ids(state)
+            previous_calls = calls[0]
+            calls[0] = 0
+            actual = optimized.legal_ids(state)
+            self.assertLess(calls[0], previous_calls)
+        self.assertEqual(actual, expected)
+        self.assertIn(len(model.transitions) - 2, actual)
+        self.assertNotIn(len(model.transitions) - 1, actual)
+
     def test_random_prefixes_preserve_legal_lists_and_complete_tail_actions(self):
         rng = random.Random(731)
         for system in ('td', 'bu'):
