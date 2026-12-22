@@ -22,13 +22,6 @@
       "status": "implemented"
     }
   },
-  "penn": {
-    "datasets": [
-      "ptb",
-      "ctb"
-    ],
-    "checkpoint_metric": "CoreNLP labeled F1"
-  },
   "spmrl": {
     "languages": [
       "basque",
@@ -49,7 +42,7 @@
     ],
     "reference_parser_design": "word-pos-pair-bu"
   },
-  "note": "Pretrained protocol aligned with the discontinuous constituency study. One corpus-specific seed-1111 frozen Stanza XPOS model supplies cached train/dev/test inputs to both parsers. Each parser trains for ten full passes.",
+  "note": "Full-data SPMRL comparison of Static, Reachability (R1), Rollout (R2), and Repair (R3) for paired-input TD and arity-specific BU. Seed 1111; ten complete parser passes.",
   "input_condition": {
     "sentence_boundaries": "supplied",
     "tokens": "supplied",
@@ -60,8 +53,7 @@
   },
   "scoring": {
     "test": [
-      "EVALB",
-      "JP-EVALB"
+      "EVALB_SPMRL"
     ],
     "jp_evalb": "bundled jp-shared-v2 multiset matcher",
     "evalb_parameters": "support/spmrl/evaluation/COLLINS.prm",
@@ -69,7 +61,11 @@
       "scorer": "EVALB_SPMRL",
       "parameters": "support/spmrl/evaluation/EVALB_SPMRL/spmrl.prm",
       "checkpoint_selection": "unchanged overall development JP-EVALB F1"
-    }
+    },
+    "auxiliary": [
+      "EVALB",
+      "JP-EVALB"
+    ]
   },
   "training": {
     "epochs": 10,
@@ -91,7 +87,7 @@
     "gradient_clip_norm": 5.0,
     "learning_rate_schedule": "constant",
     "delta_embedding_dim": 100,
-    "selection": "highest overall development labeled phrase F1, earliest tie",
+    "selection": "highest overall development JP-EVALB labeled phrase F1, earliest tie",
     "frozen_transformer_dtype": "bfloat16",
     "trainable_dtype": "float32",
     "extensions": false
@@ -236,7 +232,7 @@
     "model_action": "highest-scoring legal action admitting a completion",
     "loss": "same mean single-target action cross-entropy as static",
     "reference_tie": "next reference action while the executed sequence is a reference prefix",
-    "off_reference_tie": "deterministic first action of an optimal chart witness",
+    "off_reference_tie": "R1: deterministic optimal chart witness; R2: completed loss then inventory order; R3: validated repaired-reference head",
     "unavailable_oracle": "fail the run; never drop an example",
     "loss_constituents": "raw labeled-span multiset, excluding POS preterminals and outer root; symmetric difference",
     "shared_with": [

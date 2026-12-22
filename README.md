@@ -1,136 +1,62 @@
 # Reachability, Rollout, or Repair? Dynamic Oracles for Constituency Parsing
 
-The main SPMRL protocol matches the pretrained/predicted-POS training conditions of our discontinuous constituency study. Use **seed 1111 only**. Train one corpus-specific Stanza XPOS model and share its frozen checkpoint and cached train/dev/test predictions across custom canonical TD and arity-specific BU. Train only the parsing component separately for each system and oracle.
+Reproduce Static, Reachability (R1), Rollout (R2), and Repair (R3), in that order, with **canonical paired-input top-down (TD)** and **arity-specific bottom-up (BU)** parsing on eight full-data SPMRL treebanks. No licensed trees, fitted models, predictions, result tables, or machine schedules are distributed.
 
-## Data and input
+## Protocol
 
-Use the full (largest available) SPMRL training split for Basque, French, German, Hebrew, Hungarian, Korean, Polish and Swedish. Hebrew and Swedish use Train5k as their largest available split. Prepared trees are `data/spmrl/LANGUAGE/{train,dev,test}.mrg`; preparation is recorded in `data/manifest.json`. Licensed data remain private and must be removed before public release.
+Use **seed 1111 and exactly ten complete parser passes**, with supplied sentence/token boundaries. One separately trained Stanza XPOS tagger per language supplies frozen train/dev/test predictions shared across both parsers and every oracle. Training tags are in-sample predictions of the final full-training tagger, with gold POS masked at inference. POS uses its independent 50,000-update stopping schedule.
 
-Sentence and token boundaries are supplied. A separate tagger predicts XPOS; parsing actions construct phrase structure and SHIFT copies a complete supplied POS preterminal. Training-set tags are in-sample predictions of the final full-training-split tagger. POS inference masks all gold labels. Both parsers use identical cached tags. Gold phrase structure provides supervised oracle targets; gold POS is restored only in a separate scoring copy after decoding.
+Both parsers shift complete `(word, predicted POS)` preterminals and predict phrases only. BU uses observed label--arity reductions and completes at its root reduction. TD uses phrase openings, SHIFT, marker-based REDUCE, and explicit FINISH. The executable notebooks use these same implementations.
 
-## Pretrained representations
+Static teacher-forces throughout. R1--R3 share one teacher-forcing pass followed by nine passes with probability 0.5 of executing the best legal, completable model action. All conditions learn one deterministic target using mean action cross-entropy, and share resources, architecture, AdamW settings, batches, guards, seed, and greedy test decoder. Each condition learns its own parser and LoRA adapters. The transformer base is frozen BF16; trainable parameters are FP32. Numerical recovery retries non-finite decoder computations without dropping examples or changing one oracle's settings.
 
-Both components use frozen Stanza `conll17` word vectors and available forward/backward character LMs. POS uses frozen transformer embeddings. Each parser learns its own transformer LoRA adapters and a mixture of the final four transformer layers. The base transformer is frozen BF16; trainable parser/adapter parameters are FP32. Transformer revisions are pinned in the configuration; resource checksums and runtime versions are recorded with the local assets and runs.
+Development selection uses the earliest best **JP-EVALB phrase F1**. Primary test evaluation uses **EVALB_SPMRL with spmrl.prm**. Reference POS is restored only in a separate post-decoding phrase-scoring copy; raw outputs retain predicted POS. Optional auxiliary EVALB/JP-EVALB scores do not reselect checkpoints.
 
-| Language | POS transformer | Parser transformer | Character LM |
-| --- | --- | --- | --- |
-| Basque | Multilingual BERT | Multilingual BERT | Not released by Stanza |
-| French | CamemBERT-large | CamemBERT-large | newswiki |
-| German | German ELECTRA-base | XLM-RoBERTa-large | newswiki |
-| Hebrew | AlephBERTGimmel | AlephBERTGimmel | oscar |
-| Hungarian | Multilingual BERT | Multilingual BERT | Not released by Stanza |
-| Korean | Multilingual BERT | Multilingual BERT | Not released by Stanza |
-| Polish | HerBERT-base | HerBERT-base | oscar |
-| Swedish | Swedish BERT | Swedish BERT | conll17 |
+Exact resource identifiers/revisions, dimensions, LoRA settings, schedules, and oracle budgets are in [configs/experiment.json](configs/experiment.json). See [oracle definitions](oracles/README.md), [R2 details](oracles/R2.md), and [R3 details](oracles/R3.md).
 
-Model IDs are in [configs/experiment.json](configs/experiment.json). Language/task choices follow [Stanza's comparisons](https://github.com/stanfordnlp/stanza/blob/main/stanza/resources/default_packages.py); multilingual BERT is our explicit fallback for languages without a listed Stanza transformer. This is a strong documented starting protocol, not an established optimum for SPMRL or ten-pass training. No pretrained supervised taggers or parsers are downloaded; each POS model is trained on its declared corpus training split.
+## Prepare and run
 
-## Training protocol
-
-POS uses seed 1111, batch 64, Adam at 0.003 (beta2 0.95, epsilon 1e-6), gradient clipping at 1, and a 50,000-update cap. Evaluate development XPOS accuracy every 100 updates, keeping the earliest best checkpoint. After 3,000 updates without improvement, switch to AMSGrad at the same learning rate; stop after another 3,000 updates without improvement. POS is not restricted to ten passes. Other POS dimensions/dropout settings follow the vendored Stanza defaults, with punctuation augmentation disabled.
-
-Each parser trains for **exactly ten complete passes**, with a two-layer width-512 BiLSTM, 100-dimensional learned word embeddings, 20-dimensional POS embeddings, batch 16, mean action cross-entropy, AdamW at 0.001 for parser parameters and 0.00002 for transformer adapters, zero weight decay, and gradient-norm clipping at 5. Learning rates are constant, without multistage warmup. LoRA rank is 64, alpha 128, dropout 0.1, targets `query,value,output.dense,intermediate.dense`, with no additional saved modules or layer restriction. Select the earliest highest overall development labeled phrase F1 checkpoint. Checkpoints retain trained weights, optimizer and RNG state. Compatible interrupted runs resume automatically. All earlier 200-pass extensions remain stopped.
-
-## Reproduction
-
-The shared parser runtime retries a non-finite minibatch once with FP64 recursive decoder computation. It clears the rejected gradients and restores the pre-batch random state before replay. The pretrained encoder, frozen transformer, FP32 LoRA adapters, action inventories, oracle budgets, exploration and learning rates are unchanged. Decoder weights and clipped gradients return to FP32 before the single optimizer update. Finite batches use the original computation unchanged. Recovery events and both attempts' time are recorded in ignored run outputs; examples are never skipped. This safeguard is shared by static, R1, R2 and R3. When deriving coverage from batch records, retain the successful last attempt for a recovered epoch/batch pair; include rejected-attempt time in computational cost.
-
-Install a compatible CUDA PyTorch build (at least 2.6; the current runs use 2.6.0 with CUDA 12.4), then:
+The recorded environment uses Python 3.12 and PyTorch 2.6.0 with CUDA 12.4. Install the appropriate PyTorch build, then:
 
 ```bash
 python -m pip install -r requirements.txt
-mkdir -p scorers
-git clone https://github.com/shlomihod/Evalb.git scorers/EVALB
-git -C scorers/EVALB checkout 00c15be0abea14f2bff03ef2007f2e0cf6f2f5a3
-python scripts/build_evalb.py
-python run.py --dry-run
-python run.py --device cuda:0
-```
-
-The default command prepares unsupervised language assets, trains each shared POS model once, caches its predictions, and trains both BU and TD. To run the stages separately:
-
-```bash
+python scripts/import_data.py --source /path/to/licensed/SPMRL --output data/spmrl
 python run.py --stage resources
-python run.py --stage pos --datasets german --device cuda:0
-python run.py --stage parse --datasets german --systems bu td --device cuda:0
-python scripts/aggregate_pretrained.py
-```
-
-Pass `--resources /path/to/assets` and `--output /path/to/runs` to relocate assets/results. These commands do not encode a machine-specific GPU schedule. Outputs are `outputs/pretrained/shared_pos/LANGUAGE/1111/` and `outputs/pretrained/static/SYSTEM/LANGUAGE/seed_1111/`. Both EVALB and JP-EVALB score all test sentences. Raw predictions preserve predicted POS; phrase-scoring exports restore reference POS after decoding. EVALB uses the bundled `COLLINS.prm` and expanded buffers from `configs/scoring.json` without changing scoring rules.
-
-## Oracle training
-
-Oracle order is **R1 Reachability, R2 Rollout, R3 Repair**. Static, R1, R2 and R3 training are implemented for both parsers. R1 computes exact minimum reachable raw labeled-span multiset loss under the existing inventory and guards. It shares the POS inputs and every parser setting with the static baselines. The dynamic conditions share one teacher-forcing pass followed by nine passes with 0.5 model exploration and mean single-target action cross-entropy. See [oracle details and validation](oracles/README.md).
-
-```bash
-python run.py --oracle R1 --stage parse --systems bu td --datasets spmrl --dry-run
-python run.py --oracle R1 --stage parse --systems bu td --datasets spmrl
-```
-
-R1 outputs are `outputs/pretrained/R1/SYSTEM/LANGUAGE/seed_1111/`; shared POS stays in the existing cache. Each model starts from the same seeded initialization, without loading a trained static parser. Report both EVALB and JP-EVALB only after training and scoring complete. The notebooks define the canonical traversals; paired TD reconstructs all prepared training/development/test trees exactly.
-
-Evaluation tables, score snapshots, prediction archives and checkpoints are generated locally and are not versioned. Optional summaries can be generated from completed runs with:
-
-```bash
-python scripts/aggregate_oracles.py --runs outputs/pretrained
-```
-
-These reports are written to the ignored `results/` directory.
-
-After preparing the shared POS inputs, reproduce all four oracle conditions
-with the same parser settings:
-
-```bash
+python run.py --stage pos --device cuda:0
 for oracle in static R1 R2 R3; do
-  python run.py --oracle "$oracle" --stage parse --systems bu td --datasets spmrl --device cuda:0
+  python run.py --oracle "$oracle" --stage parse --systems bu td --device cuda:0
 done
 ```
 
-Run checks with `python -m unittest discover -s tests -v`. Keep scheduling, host paths, process records and monitoring outside Git. This repository contains parser and oracle implementations, configurations, data preparation, notebooks, tests, and training/evaluation commands. Generated outputs remain local and ignored.
+The importer accepts the released `LANGUAGE_SPMRL/gold/ptb/SPLIT/*.ptb` layout or `LANGUAGE/{train,dev,test}.mrg`, selects full training (largest available Train5k for Hebrew/Swedish), normalizes the outer wrapper to TOP, and verifies all 24 prepared files against `data/manifest.json`. No treebank text is tracked. See [data preparation](data/README.md).
 
-### R2 rollout training
+The primary scorer compiles automatically from the bundled pinned C source. `--dry-run` prints commands without downloading or training. `--datasets basque` selects one language; the default is all eight. `--data`, `--resources`, and `--output` relocate inputs/assets/runs. Completed tags are reused; compatible parser checkpoints retain optimizer/RNG state. These are sequential reproduction commands with no prescribed machine schedule.
 
-R2 shares every POS, representation, model, optimization, exploration, loss,
-pass-budget and development-selection setting with R1. It evaluates completed
-model rollouts with a documented bounded search, without calling R1. See
-[the rollout protocol](oracles/R2.md) for pruning, horizons, terminal completion,
-upper-bound interpretation, and exact short-instance audits.
-
-R2 includes verified execution optimizations: shared legality checks for
-equivalent TD openings and BU reductions, unchanged-priority tail
-execution, and omission of unused hypothetical prediction outputs. Oracle
-costs, targets, search budgets and shared training conditions are preserved.
+Outputs are `outputs/pretrained/shared_pos/LANGUAGE/1111/` and `outputs/pretrained/ORACLE/SYSTEM/LANGUAGE/seed_1111/`. Each parser directory contains models, raw/scoring predictions, training records, and `scores/evalb_spmrl.json`. Re-score or generate a local summary with:
 
 ```bash
-python run.py --oracle R2 --stage parse --systems bu td --datasets spmrl --dry-run
-python run.py --oracle R2 --stage parse --systems bu td --datasets spmrl
-python scripts/score_spmrl.py --oracle R2 --runs outputs/pretrained
+python scripts/score_spmrl.py --oracle R1 --runs outputs/pretrained
+python scripts/aggregate_oracles.py --runs outputs/pretrained
 ```
 
-Primary test scores use the bundled, pinned EVALB_SPMRL source and `spmrl.prm`.
-The scorer compiles into the ignored `scorers/` directory. The reproduction
-runner applies the same scorer to static, R1, R2 and R3 outputs; main scores are
-saved as `scores/evalb_spmrl.json`. Auxiliary EVALB/JP-EVALB scores are retained.
-This does not change the shared development-selection criterion.
-
-### R3 reference-continuation repairs
-
-R3 consumes or rewrites the current reference continuation after an executed
-model decision. TD uses ordered open/shift/close repairs with explicit FINISH;
-BU also recounts future label–arity actions on the changed frontier. Full suffix
-validation preserves the actual prefix, tokens, supplied POS and structural
-guards. A separately counted structural fallback handles remaining cases. The
-method is heuristic and makes no global minimum-loss or minimum-edit claim.
-
-The [executable review notebook](notebooks/repair_dynamic_oracles.ipynb) shows
-the operators, repairs, fallback, coverage and read-only next-action predictions
-from existing static BU/TD models. It starts no training jobs. See
-[R3 method details](oracles/R3.md) for validity, preference and cost accounting.
+Optional auxiliary scoring requires the separately pinned EVALB source:
 
 ```bash
-python -m unittest discover -s tests -p 'test_repair*.py' -v
-python run.py --oracle R3 --stage parse --systems bu td --datasets spmrl --dry-run
+git clone https://github.com/shlomihod/Evalb.git scorers/EVALB
+git -C scorers/EVALB checkout 00c15be0abea14f2bff03ef2007f2e0cf6f2f5a3
+python scripts/build_evalb.py
+python scripts/score_runs.py --oracle R1 --runs outputs/pretrained
 ```
 
-R3 retains the same frozen POS, pretrained assets, optimizer, exploration, loss,
-seed 1111, ten full passes and development selection as R1/R2.
+## Validate and analyze
+
+```bash
+python -m unittest discover -s tests -v
+python -m pip install -r analysis/requirements.txt
+```
+
+Tests cover paired transitions/POS preservation, chart/exhaustive agreement, rollout equivalence and inference isolation, repair validity, numerical recovery, and statistical aggregation. The licensed-corpus replay test skips explicitly when data are absent. Notebooks contain no saved execution outputs.
+
+[Analysis commands](analysis/README.md) reproduce bootstrap tests, matched regret/continuation-gap audits, full-training repair coverage, forward-only timing, and Berkeley structural analysis/figures. All generated outputs remain ignored. Analyses start no training.
+
+The vendored Stanza runtime preserves the parser/evaluator modifications used by the experiments. Required third-party licenses and immutable resource identifiers remain intact.

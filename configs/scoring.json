@@ -9,5 +9,11 @@
     "MAX_QUOTE_TERM": 256
   },
   "parameters": "support/spmrl/evaluation/COLLINS.prm",
-  "jp_evalb_protocol": "jp-shared-v2 multiset matching"
+  "jp_evalb_protocol": "jp-shared-v2 multiset matching",
+  "primary": {
+    "scorer": "EVALB_SPMRL",
+    "source": "support/spmrl/evaluation/EVALB_SPMRL",
+    "parameters": "support/spmrl/evaluation/EVALB_SPMRL/spmrl.prm"
+  },
+  "development": "JP-EVALB overall labeled phrase F1, earliest tie"
 }

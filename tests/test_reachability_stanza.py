@@ -1,11 +1,13 @@
 """Exercise R1 through the unmodified Stanza transition implementations."""
 from collections import Counter
 from pathlib import Path
+import os
 import random
 import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+DATA = Path(os.environ.get('SPMRL_DATA', str(ROOT/'data/spmrl')))
 sys.path[:0] = [str(ROOT), str(ROOT / 'vendor/stanza'), str(ROOT / 'support/spmrl')]
 from stanza.models.constituency.base_model import SimpleModel
 from stanza.models.constituency.parse_transitions import Shift, Reduce, TransitionScheme
@@ -83,11 +85,12 @@ class StanzaReachabilityTests(unittest.TestCase):
             count += len(states)
         self.assertGreater(count, 1000)
 
+    @unittest.skipUnless(all((DATA/l/'train.mrg').exists() for l in ('basque','german','korean')), 'Optional licensed SPMRL corpus replay')
     def test_real_corpus_reference_and_forced_errors(self):
         from stanza.models.constituency.tree_reader import read_tree_file
         rng = random.Random(1111)
         for language in ('basque', 'german', 'korean'):
-            trees = read_tree_file(str(ROOT / 'data/spmrl' / language / 'train.mrg'))[:30]
+            trees = read_tree_file(str(DATA / language / 'train.mrg'))[:30]
             for scheme in (TransitionScheme.BOTTOM_UP, TransitionScheme.CANONICAL_PAIRED_TOP_DOWN):
                 sequences = [build_sequence(t, scheme) for t in trees]
                 inventory = list(dict.fromkeys(a for seq in sequences for a in seq))

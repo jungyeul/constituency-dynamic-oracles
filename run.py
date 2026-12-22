@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--evaluate-only', action='store_true')
+    parser.add_argument('--auxiliary-scoring', action='store_true', help='Also run optional EVALB/JP-EVALB after primary scoring')
     args = parser.parse_args()
     languages = list(dict.fromkeys(l for item in args.datasets for l in (LANGUAGES if item == 'spmrl' else (item,))))
     if CONFIG['oracles'][args.oracle]['status'] != 'implemented':
@@ -55,10 +56,11 @@ def main():
                 if args.evaluate_only:
                     command.append('--evaluate-only')
                 run('train_pretrained_parser.py', command)
-                run('score_runs.py', ['--runs', args.output, '--systems', system, '--datasets', language,
-                                     '--scorers', args.scorers, '--oracle', args.oracle])
                 run('score_spmrl.py', ['--runs', args.output, '--systems', system, '--datasets', language,
                                       '--scorers', args.scorers, '--oracle', args.oracle])
+                if args.auxiliary_scoring:
+                    run('score_runs.py', ['--runs', args.output, '--systems', system, '--datasets', language,
+                                          '--scorers', args.scorers, '--oracle', args.oracle])
 
 
 if __name__ == '__main__':

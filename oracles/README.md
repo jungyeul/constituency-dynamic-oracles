@@ -14,7 +14,7 @@ and guards, pretrained resources, architecture, independently trained LoRA
 adapters, initialization seed 1111, optimizer, batches, learning rates, ten full
 parser passes, development selection, and greedy test decoder. R1 starts from
 the same seeded initialization, without loading a trained static parser.
-The parser predicts phrases only. EVALB and JP-EVALB use the existing exports.
+The parser predicts phrases only. Primary test scoring uses EVALB_SPMRL with spmrl.prm; development selection uses JP-EVALB phrase F1. Auxiliary scorers use the same post-decoding exports.
 
 R2 search budgets, approximation, inference isolation and exhaustive audits are
 specified in [R2 rollout details](R2.md). Only the oracle callback changes;
@@ -35,7 +35,7 @@ Impossible completions have infinite value. Constructed occurrences contribute
 fixed loss; a future matched occurrence decreases it by one, and an unmatched
 occurrence increases it by one.
 
-Training uses a deterministic optimal witness as its single cross-entropy
+R1 training uses a deterministic optimal witness as its single cross-entropy
 target. `optimal_actions` enumerates the full minimum-cost set through legal
 successors for audits. On a reference prefix, the next gold action is already
 a zero-loss witness. Off the reference path, ties follow deterministic chart

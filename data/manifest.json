@@ -1,66 +1,5 @@
 {
-  "seed": 1111,
   "files": [
-    {
-      "dataset": "ptb",
-      "split": "train",
-      "trees": 39832,
-      "file": "penn/PTB_3/en_ptb_train.mrg",
-      "sha256": "2b2566901967189bbf80ffbdb253e493af4e56f918ae867f70d752691394c818",
-      "source": "en_ptb_train.mrg",
-      "source_sha256": "2b2566901967189bbf80ffbdb253e493af4e56f918ae867f70d752691394c818",
-      "normalization": "Original prepared Penn files. The Penn runner applies its archived normalization."
-    },
-    {
-      "dataset": "ptb",
-      "split": "dev",
-      "trees": 1700,
-      "file": "penn/PTB_3/en_ptb_dev.mrg",
-      "sha256": "4fab73214909ef68d25cab06e3be10b8e65b4003299caf62bf24977505743e5e",
-      "source": "en_ptb_dev.mrg",
-      "source_sha256": "4fab73214909ef68d25cab06e3be10b8e65b4003299caf62bf24977505743e5e",
-      "normalization": "Original prepared Penn files. The Penn runner applies its archived normalization."
-    },
-    {
-      "dataset": "ptb",
-      "split": "test",
-      "trees": 2416,
-      "file": "penn/PTB_3/en_ptb_test.mrg",
-      "sha256": "9cfa902d91f48ee06c6a7ca8caf682c46e30a1c143e88a34f93a7a186d0e3873",
-      "source": "en_ptb_test.mrg",
-      "source_sha256": "9cfa902d91f48ee06c6a7ca8caf682c46e30a1c143e88a34f93a7a186d0e3873",
-      "normalization": "Original prepared Penn files. The Penn runner applies its archived normalization."
-    },
-    {
-      "dataset": "ctb",
-      "split": "train",
-      "trees": 17544,
-      "file": "penn/CTB_5.1/zh_ctb_train.mrg",
-      "sha256": "743205d3079f14f5c04f596baa02fda4a782442cdc181c7d40cdebfb764f4f8b",
-      "source": "zh_ctb_train.mrg",
-      "source_sha256": "743205d3079f14f5c04f596baa02fda4a782442cdc181c7d40cdebfb764f4f8b",
-      "normalization": "Original prepared Penn files. The Penn runner applies its archived normalization."
-    },
-    {
-      "dataset": "ctb",
-      "split": "dev",
-      "trees": 352,
-      "file": "penn/CTB_5.1/zh_ctb_dev.mrg",
-      "sha256": "9f2a10b0590ef92f9074a5ac8783f8ae5f589aac9f2396a56db06bc476530a26",
-      "source": "zh_ctb_dev.mrg",
-      "source_sha256": "9f2a10b0590ef92f9074a5ac8783f8ae5f589aac9f2396a56db06bc476530a26",
-      "normalization": "Original prepared Penn files. The Penn runner applies its archived normalization."
-    },
-    {
-      "dataset": "ctb",
-      "split": "test",
-      "trees": 348,
-      "file": "penn/CTB_5.1/zh_ctb_test.mrg",
-      "sha256": "20122d5af11846091a5c38225249010462ae2bf94b622e33f460552b9d01b76f",
-      "source": "zh_ctb_test.mrg",
-      "source_sha256": "20122d5af11846091a5c38225249010462ae2bf94b622e33f460552b9d01b76f",
-      "normalization": "Original prepared Penn files. The Penn runner applies its archived normalization."
-    },
     {
       "dataset": "basque",
       "split": "train",
@@ -68,8 +7,6 @@
       "trees": 7577,
       "file": "spmrl/basque/train.mrg",
       "sha256": "c755964e16794285b7faccd303d94d4efa0a058994aa79915b48857f4da7a26a",
-      "source": "train.mrg",
-      "source_sha256": "3029add3953691b0d95b7e1003afdc0a3efd7b5a76baa66804fc07359905c6c9",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -80,8 +17,6 @@
       "trees": 948,
       "file": "spmrl/basque/dev.mrg",
       "sha256": "8a32ab4809ebf1e5e001f870e7056761ebbb4ff68234370a2b9ab96db34249e9",
-      "source": "dev.mrg",
-      "source_sha256": "af2e067abf2c89e8152098e4b5217ac3a50afabfb20c90caf6f9e708eb58fcac",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -92,8 +27,6 @@
       "trees": 946,
       "file": "spmrl/basque/test.mrg",
       "sha256": "a8ec6cf1c11f96251f26c2892603dddfd12ccd1c26d45befd7ee0dda35cfc423",
-      "source": "test.mrg",
-      "source_sha256": "e1431f70de4044839ebef8bb887a6e0b01972e6953fe26f3334ae8dcee18e3f9",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -104,8 +37,6 @@
       "trees": 14759,
       "file": "spmrl/french/train.mrg",
       "sha256": "4be0a709cea6058f7e9bd25716549c5d90adf40dde705702d4dd75cd079048a7",
-      "source": "train.mrg",
-      "source_sha256": "18d6c5f8328fe0079358bc67904bb039acfd81b25f6588f6ed5045d97ccbca23",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -116,8 +47,6 @@
       "trees": 1235,
       "file": "spmrl/french/dev.mrg",
       "sha256": "e47971fbc129072dc23f98813d2f381c2891b4ef06c9918393b5520b6a1d2da0",
-      "source": "dev.mrg",
-      "source_sha256": "0cd6a75481acfd3fa49bd6a6502f08bb21fef98cf4edd86cdaa7b70a5a6bfdfa",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -128,8 +57,6 @@
       "trees": 2541,
       "file": "spmrl/french/test.mrg",
       "sha256": "7660dda5cafa3e2fd639cd4c55daacbe7b93e9da4040cd3305ff5afed5b28958",
-      "source": "test.mrg",
-      "source_sha256": "c7700c3ec8085115465541765f8820021fad37ccade6505a5921e2d526fa285a",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -140,8 +67,6 @@
       "trees": 40472,
       "file": "spmrl/german/train.mrg",
       "sha256": "df627b75dd299f2c194de0bf8764663217241ea14124bea00832d10a2ce75122",
-      "source": "train.mrg",
-      "source_sha256": "5c28911793108987eb97a9428d6509439f55cd512a292ac483e92f09f0417771",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -152,8 +77,6 @@
       "trees": 5000,
       "file": "spmrl/german/dev.mrg",
       "sha256": "b3fbf8a2ebb67d495d565285729e97fd90620979881ecad287e46d5a0c60d3f4",
-      "source": "dev.mrg",
-      "source_sha256": "0c3268e2ec113f4359b1dac9043bf025ea5d3fd16949b2868d4af1ac9438df40",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -164,8 +87,6 @@
       "trees": 5000,
       "file": "spmrl/german/test.mrg",
       "sha256": "a467c364e86be95e847b1d358f9a0af1d4dc7fb745172f733dfe43071fd0d30e",
-      "source": "test.mrg",
-      "source_sha256": "8227533909f374b01a284ed512dc7061d0f30b12aa45dca0270b1663f02c42fe",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -176,8 +97,6 @@
       "trees": 5000,
       "file": "spmrl/hebrew/train.mrg",
       "sha256": "e119b17dabfd032bf9a6b11aa63025ed090027f19ed2423a3e2c64c3ef7c5e3c",
-      "source": "train5k.mrg",
-      "source_sha256": "288efe1e5798a1dcd80a73db818908bd5afbd44ad853ead64eafe329400a3f14",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -188,8 +107,6 @@
       "trees": 500,
       "file": "spmrl/hebrew/dev.mrg",
       "sha256": "ee909c61bdacf2f78ce4ab59b01e384f77c51650bc477edfe229346a8d7f273f",
-      "source": "dev.mrg",
-      "source_sha256": "7e2934d6ece55d27c7d6f4ca917f6aefc197dbfb49f12db0af8a0deadb91d793",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -200,8 +117,6 @@
       "trees": 716,
       "file": "spmrl/hebrew/test.mrg",
       "sha256": "85ded3cfddcb3a7bfdf9d096def8e4635d90b312d273a7bb03594d6b24f705f3",
-      "source": "test.mrg",
-      "source_sha256": "fae7a6ca62753d56551d7ca2dac891d20a285fb9c3ff1c798f5abab707d95efe",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -212,8 +127,6 @@
       "trees": 8143,
       "file": "spmrl/hungarian/train.mrg",
       "sha256": "4b393110a88b41c3e05de55faf4695da03eb6c5fb8549ae7cb50bf2d9fcf60d8",
-      "source": "train.mrg",
-      "source_sha256": "d0f4627c20b37bf8ed448ee04cf0dc211ee1cb933bc9e8eaf9fa91eb892755a9",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -224,8 +137,6 @@
       "trees": 1051,
       "file": "spmrl/hungarian/dev.mrg",
       "sha256": "73d91b40963bc3b541c71e07d9c8d62819fd6f9b52c06a89219fe49bb9f2709c",
-      "source": "dev.mrg",
-      "source_sha256": "4ac38950132cc4371661115fb4bdcd425f24c28b27e0b9d819995ea858c2abdc",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -236,8 +147,6 @@
       "trees": 1009,
       "file": "spmrl/hungarian/test.mrg",
       "sha256": "493abf32d5cdbff32902f190ac2a2028799b2c64269216645d283cef969e40c0",
-      "source": "test.mrg",
-      "source_sha256": "c188ae4b20b4d847d2d01b5f1a1638b9a8d36509473be06871f921e4837858fb",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -248,8 +157,6 @@
       "trees": 23010,
       "file": "spmrl/korean/train.mrg",
       "sha256": "ddf16c51a480a17b7045bbb407061b8cb20ae2070bfa265187942d1f0204aa34",
-      "source": "train.mrg",
-      "source_sha256": "9c6690fadc0be5c78eb4cc4578ff83d2c401e0f013485a0db10ba3f77fc9e47e",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -260,8 +167,6 @@
       "trees": 2066,
       "file": "spmrl/korean/dev.mrg",
       "sha256": "cd9bd8d55b4673380206af7cb57c96b2293978d41db2961ac30fe13d2c0149dd",
-      "source": "dev.mrg",
-      "source_sha256": "610b5a1770be59a7e5658332d2e1f26591d9b41fac7940f8639fb162d9cd533f",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -272,8 +177,6 @@
       "trees": 2287,
       "file": "spmrl/korean/test.mrg",
       "sha256": "390f486449ee799b4a74594f332d629030463ab406a0eed48d0f5cedd351864d",
-      "source": "test.mrg",
-      "source_sha256": "8320cef62ff91d5b263f73e8b5fbf6a15127022f272aa8d9faecc5678db30a96",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -284,8 +187,6 @@
       "trees": 6578,
       "file": "spmrl/polish/train.mrg",
       "sha256": "10ce494ba8a1f8429a0e93ce9616057a3aeae8b0f963d444041db2023a1461da",
-      "source": "train.mrg",
-      "source_sha256": "93e088e783053ad4ef8337d4530a68ee496ce43299a2d1db6bfd48cb7adf4811",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -296,8 +197,6 @@
       "trees": 821,
       "file": "spmrl/polish/dev.mrg",
       "sha256": "f3b21b1cc7d710bc180f08192e5b54e1c94672bd8441c8f099d5fadf290e5ffa",
-      "source": "dev.mrg",
-      "source_sha256": "8543592af9b64b54e3a7e095d53e8d9ba9a01b84159b0f3646da06f3ed3feca0",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -308,8 +207,6 @@
       "trees": 822,
       "file": "spmrl/polish/test.mrg",
       "sha256": "fc584c19708b063e2d95ee40fbb2277ec060e87676e11c8a2753bc6b7b54bfc7",
-      "source": "test.mrg",
-      "source_sha256": "258213102940094034381e72ab2aa16710e986fc509929d69ed070d444c76269",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -320,8 +217,6 @@
       "trees": 4999,
       "file": "spmrl/swedish/train.mrg",
       "sha256": "44e795d593ee79090c25b4994d2d77d635e7a4617272736fbae3416a33f5e1fa",
-      "source": "train5k.mrg",
-      "source_sha256": "bb3ce3d8bd0fb6b3ac0ae608eccd892409754d5828f7d44f102d8764abf415c1",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -332,8 +227,6 @@
       "trees": 494,
       "file": "spmrl/swedish/dev.mrg",
       "sha256": "f1b41a01eb3b053382b5cca3d6d8c8a749db05e1f5ed7843d934f2c76da1ccdf",
-      "source": "dev.mrg",
-      "source_sha256": "e88f55833432bb6a992675351589a12193b81ba1a30aa26dd4e69150e861083c",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     },
@@ -344,11 +237,9 @@
       "trees": 666,
       "file": "spmrl/swedish/test.mrg",
       "sha256": "979b40a785403e268d920af296fdd95f437d12de85e8fe19e3e9aebab26c46fb",
-      "source": "test.mrg",
-      "source_sha256": "bc3d45972e7cc25f3e19d302623ac4dbe50cbf68a933ce6be6926723e8842ae3",
       "normalization": "Archived SPMRL normalize_root to TOP",
       "training_regime": "largest available"
     }
   ],
-  "note": "Hebrew and Swedish have no larger full training split in this release."
+  "note": "Prepared licensed SPMRL splits, normalized to TOP. No treebank text is distributed. Hebrew and Swedish use their largest available training split."
 }

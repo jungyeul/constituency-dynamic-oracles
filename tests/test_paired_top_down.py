@@ -5,14 +5,14 @@ from types import SimpleNamespace
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT),str(ROOT/'vendor/stanza'),str(ROOT/'support/spmrl')]
+sys.path[:0]=[str(ROOT),str(ROOT/'scripts'),str(ROOT/'vendor/stanza'),str(ROOT/'support/spmrl')]
 from stanza.models.constituency.base_model import SimpleModel
 from stanza.models.constituency.parse_transitions import TransitionScheme,Transition
 from stanza.models.constituency.canonical_top_down import CanonicalNT,CanonicalShift,CanonicalReduce,CanonicalFinish,max_open_nodes
 from stanza.models.constituency.transition_sequence import build_sequence
 from stanza.models.constituency.tree_reader import read_trees
 from stanza.models.constituency_parser import parse_args
-from scripts.spmrl_paired import commands
+from scripts.train_pretrained_parser import commands
 
 
 class PairedTDTests(unittest.TestCase):
@@ -64,13 +64,15 @@ class PairedTDTests(unittest.TestCase):
             self.assertEqual(Transition.from_repr(repr(action)),action)
 
     def test_shared_main_bu_arguments_and_ten_complete_passes(self):
-        args=SimpleNamespace(system='td',language='basque',data=Path('/data'),output=Path('/output'),device='cpu',epochs=10)
-        train,_=commands(args);config=parse_args(train)
-        expected=dict(seed=1111,epochs=10,epoch_size=0,tag_embedding_dim=20,hidden_size=512,train_batch_size=30,
-            eval_batch_size=50,optim='adadelta',learning_rate=1.0,retag_method='xpos',multistage=False)
+        args=SimpleNamespace(system='td',pos=Path('/shared'),output=Path('/output'),device='cpu',smoke=False)
+        assets=dict(code='eu',pretrain=dict(path='vectors.pt'),parser_transformer=dict(path='transformer'))
+        train,_=commands(args,assets);config=parse_args(train)
+        expected=dict(seed=1111,epochs=10,epoch_size=0,tag_embedding_dim=20,hidden_size=512,train_batch_size=16,
+            eval_batch_size=16,optim='adamw',learning_rate=.001,multistage=False)
         for key,value in expected.items():self.assertEqual(config[key],value,key)
         self.assertEqual(config['transition_scheme'],TransitionScheme.CANONICAL_PAIRED_TOP_DOWN)
-        self.assertIsNotNone(config['retag_package'])
+        self.assertIsNone(config['retag_package'])
+
 
 
 if __name__=='__main__':unittest.main()
